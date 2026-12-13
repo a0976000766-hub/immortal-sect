@@ -11,6 +11,11 @@ var camera: Camera3D
 var joystick: SectJoystick
 var character: Dictionary = {}
 var _cam_offset := Vector3(0, 7.6, 9.8)
+var cam_yaw := 0.0
+var cam_pitch := 0.66  # 俯角弧度（約38度）
+var cam_dist_mult := 1.0
+var _touches := {}  # index -> Vector2（右半螢幕旋轉/雙指縮放）
+var _pinch_dist := 0.0
 var blockers: Array = []  # {pos: Vector2, radius: float} 建築/樹木阻擋
 var meditating := false
 var _info: Label
@@ -377,7 +382,7 @@ func _build_hud() -> void:
 	_break_btn.pressed.connect(_try_breakthrough)
 	layer.add_child(_break_btn)
 	var hint := Label.new()
-	hint.text = "WASD / 方向鍵 / 搖桿移動・長壓搖桿可移位"
+	hint.text = "搖桿移動・右半螢幕拖曳旋轉視角・雙指縮放"
 	hint.add_theme_font_size_override("font_size", 24)
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 	hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -501,12 +506,58 @@ func _resolve_blockers() -> void:
 	player.position.x = flat.x
 	player.position.z = flat.y
 
+## 輸入方向（x右, y下）依相機 yaw 換算為世界方向（x, z）
+func camera_relative_direction(dir: Vector2) -> Vector2:
+	var forward := Vector2(-sin(cam_yaw), -cos(cam_yaw))  # 相機前方（地面）
+	var right := Vector2(cos(cam_yaw), -sin(cam_yaw))
+	return (right * dir.x + forward * -dir.y).limit_length(1.0)
+
+func rotate_camera(dyaw: float, dpitch: float) -> void:
+	cam_yaw = wrapf(cam_yaw + dyaw, -PI, PI)
+	cam_pitch = clampf(cam_pitch + dpitch, 0.25, 1.15)
+
+func _unhandled_input(event: InputEvent) -> void:
+	var vp := get_viewport().get_visible_rect().size
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if t.pressed and t.position.x > vp.x * 0.45:
+			_touches[t.index] = t.position
+			if _touches.size() == 2:
+				var pts: Array = _touches.values()
+				_pinch_dist = (pts[0] as Vector2).distance_to(pts[1])
+		else:
+			_touches.erase(t.index)
+			_pinch_dist = 0.0
+	elif event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		if _touches.has(d.index):
+			_touches[d.index] = d.position
+			if _touches.size() >= 2:
+				var pts: Array = _touches.values()
+				var dist := (pts[0] as Vector2).distance_to(pts[1])
+				if _pinch_dist > 10.0 and dist > 10.0:
+					cam_dist_mult = clampf(cam_dist_mult * _pinch_dist / dist, 0.55, 1.9)
+				_pinch_dist = dist
+			else:
+				rotate_camera(-d.relative.x * 0.006, d.relative.y * 0.004)
+	elif event is InputEventMouseMotion:
+		var m := event as InputEventMouseMotion
+		if m.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+			rotate_camera(-m.relative.x * 0.006, m.relative.y * 0.004)
+	elif event is InputEventMouseButton:
+		var b := event as InputEventMouseButton
+		if b.pressed and b.button_index == MOUSE_BUTTON_WHEEL_UP:
+			cam_dist_mult = clampf(cam_dist_mult * 0.9, 0.55, 1.9)
+		elif b.pressed and b.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			cam_dist_mult = clampf(cam_dist_mult * 1.1, 0.55, 1.9)
+
 func apply_move(dir: Vector2, delta: float) -> void:
 	if meditating:
 		player.move_speed = 0.0
 		return
+	var wdir := camera_relative_direction(dir)
 	if dir.length() > 0.05:
-		var step := Vector3(dir.x, 0, dir.y) * SPEED * delta
+		var step := Vector3(wdir.x, 0, wdir.y) * SPEED * delta
 		player.position += step
 		_resolve_blockers()
 		var flat := Vector2(player.position.x, player.position.z)
@@ -515,7 +566,7 @@ func apply_move(dir: Vector2, delta: float) -> void:
 			player.position.x = flat.x
 			player.position.z = flat.y
 			_resolve_blockers()
-		var target_yaw := atan2(dir.x, dir.y)
+		var target_yaw := atan2(wdir.x, wdir.y)
 		player.rotation.y = lerp_angle(player.rotation.y, target_yaw, minf(1.0, delta * 10.0))
 		player.move_speed = SPEED * dir.length()
 	else:
@@ -593,6 +644,8 @@ func _update_camera(delta: float) -> void:
 		camera.fov = 62.0
 	else:
 		camera.fov = 50.0
-	var target := player.position + _cam_offset * mult
+	var dist := 12.4 * mult * cam_dist_mult
+	var offset := Vector3(sin(cam_yaw) * cos(cam_pitch), sin(cam_pitch), cos(cam_yaw) * cos(cam_pitch)) * dist
+	var target := player.position + offset
 	camera.position = camera.position.lerp(target, minf(1.0, delta * 6.0)) if delta < 1.0 else target
 	camera.look_at(player.position + Vector3(0, 1.0, 0), Vector3.UP)

@@ -5,6 +5,7 @@ var screen: VBoxContainer
 var pending: Dictionary = {}
 var pending_race := ""
 var pending_faction := ""
+const VERSION := "v0.5.1"
 var _showcase_char: ChibiCharacter
 
 func _ready() -> void:
@@ -14,8 +15,8 @@ func _ready() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 40)
-	margin.add_theme_constant_override("margin_top", 36)
-	margin.add_theme_constant_override("margin_bottom", 36)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
 	add_child(margin)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", _panel_style())
@@ -33,12 +34,11 @@ func _ready() -> void:
 
 func _panel_style() -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.04, 0.10, 0.16, 0.34)
+	s.bg_color = Color(0.04, 0.10, 0.16, 0.0)
 	s.border_color = Color(0.85, 0.68, 0.35)
 	s.set_border_width_all(3)
 	s.set_corner_radius_all(24)
-	s.shadow_color = Color(0, 0, 0, 0.45)
-	s.shadow_size = 12
+	s.draw_center = false
 	return s
 
 func _button_style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -104,8 +104,8 @@ func _portrait() -> bool:
 func _button(text: String, cb: Callable, primary := false) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(780, 112) if _portrait() else Vector2(460, 78)
-	b.add_theme_font_size_override("font_size", 48 if _portrait() else 34)
+	b.custom_minimum_size = Vector2(880, 136) if _portrait() else Vector2(460, 78)
+	b.add_theme_font_size_override("font_size", 56 if _portrait() else 34)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.add_theme_color_override("font_color", Color(1, 0.97, 0.88))
 	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
@@ -139,7 +139,7 @@ func _showcase(c: Dictionary, height: float = 340.0) -> void:
 	vp.add_child(root3d)
 	var cam := Camera3D.new()
 	root3d.add_child(cam)
-	cam.look_at_from_position(Vector3(0, 1.6, 4.2), Vector3(0, 1.05, 0), Vector3.UP)
+	cam.look_at_from_position(Vector3(0, 1.7, 3.4), Vector3(0, 1.05, 0), Vector3.UP)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-40, -25, 0)
 	root3d.add_child(light)
@@ -159,7 +159,9 @@ func _showcase(c: Dictionary, height: float = 340.0) -> void:
 	_showcase_char = ChibiCharacter.new()
 	root3d.add_child(_showcase_char)
 	_showcase_char.build(c)
-	_showcase_char.scale = Vector3.ONE * 1.7
+	_showcase_char.scale = Vector3.ONE * 2.0
+	for n in _showcase_char.find_children("*", "Label3D", true, false):
+		(n as Label3D).visible = false
 
 func _process(delta: float) -> void:
 	if is_instance_valid(_showcase_char):
@@ -168,25 +170,26 @@ func _process(delta: float) -> void:
 func show_menu() -> void:
 	_clear()
 	_spacer(10)
-	_title("仙門問道", 128 if _portrait() else 84)
-	_label("Immortal Sect Online", 26)
+	_title("仙門問道", 168 if _portrait() else 84)
+	_label("Immortal Sect Online", 40 if _portrait() else 26)
 	_divider()
 	var sample := CharacterData.generate()
 	_showcase(sample, 360)
-	_label("人族・妖族・魔族　正派・邪派\n渡劫飛升，輪迴轉世", 26)
+	_label("人族・妖族・魔族　正派・邪派\n渡劫飛升，輪迴轉世", 42 if _portrait() else 26)
 	_spacer(10)
 	_button("開始修仙", func() -> void: show_create(), true)
 	_button("讀取存檔", func() -> void: show_slots())
+	_label("版本 " + VERSION, 34 if _portrait() else 22)
 	_spacer(10)
 
 func show_create() -> void:
 	_clear()
 	pending = CharacterData.generate(null, pending_race, pending_faction)
 	GameTimeManager.ensure_fields(pending)
-	_title("創建角色", 52)
+	_title("創建角色", 96 if _portrait() else 52)
 	_divider()
 	_showcase(pending, 320)
-	_label(_describe(pending), 30)
+	_label(_describe(pending), 44 if _portrait() else 30)
 	_button("隨機生成", func() -> void: show_create())
 	_button("種族：" + (CharacterData.RACE_NAMES[pending_race] if pending_race != "" else "隨機"), func() -> void:
 		var order := ["", "human", "demon_beast", "demon"]
@@ -203,7 +206,7 @@ func show_create() -> void:
 
 func show_slots() -> void:
 	_clear()
-	_title("存檔槽位", 52)
+	_title("存檔槽位", 96 if _portrait() else 52)
 	_divider()
 	_spacer(20)
 	for slot in range(SaveManager.MAX_SLOTS):
@@ -221,10 +224,10 @@ func show_slots() -> void:
 func show_overview(c: Dictionary, slot: int = 0) -> void:
 	_clear()
 	GameTimeManager.ensure_fields(c)
-	_title(c["name"], 56)
+	_title(c["name"], 96 if _portrait() else 56)
 	_divider()
 	_showcase(c, 320)
-	_label(_describe(c), 30)
+	_label(_describe(c), 44 if _portrait() else 30)
 	_label("境界：%s　修為：%d/%d\n%s\n%s" % [c["realm"], int(c.get("cultivation", 0)), int(CultivationManager.required(c)), CalendarManager.format(c), LifespanManager.format(c)], 28)
 	if DeathManager.is_dead(c):
 		_label("此角色已死亡，等待輪迴轉世（Phase 7）", 28)

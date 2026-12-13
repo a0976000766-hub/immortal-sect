@@ -28,18 +28,18 @@ func _draw() -> void:
 		var t := float(i) / float(bands - 1)
 		var col: Color
 		if t < 0.55:
-			col = Color(0.16, 0.34, 0.68).lerp(Color(0.38, 0.72, 0.88), t / 0.55)
+			col = Color(0.30, 0.55, 0.92).lerp(Color(0.55, 0.85, 0.98), t / 0.55)
 		else:
-			col = Color(0.38, 0.72, 0.88).lerp(Color(0.99, 0.84, 0.58), (t - 0.55) / 0.45)
+			col = Color(0.55, 0.85, 0.98).lerp(Color(1.0, 0.88, 0.62), (t - 0.55) / 0.45)
 		draw_rect(Rect2(0, h * t, w, h / bands + 2.0), col)
 	# 太陽/月暈
 	var sun := Vector2(w * 0.78, h * 0.20)
-	draw_circle(sun, h * 0.11, Color(1, 0.92, 0.65, 0.25))
-	draw_circle(sun, h * 0.065, Color(1, 0.95, 0.78, 0.95))
+	draw_circle(sun, h * 0.07, Color(1, 0.92, 0.65, 0.25))
+	draw_circle(sun, h * 0.042, Color(1, 0.95, 0.78, 0.95))
 	# 遠山三層
-	_mountain_row(h * 0.62, h * 0.20, Color(0.42, 0.60, 0.80, 0.80), 7, 0.0)
-	_mountain_row(h * 0.74, h * 0.24, Color(0.28, 0.55, 0.62, 0.92), 6, 0.37)
-	_mountain_row(h * 0.88, h * 0.22, Color(0.18, 0.45, 0.42), 5, 0.71)
+	_mountain_row(h * 0.62, h * 0.20, Color(0.55, 0.72, 0.92, 0.85), 7, 0.0)
+	_mountain_row(h * 0.74, h * 0.24, Color(0.35, 0.68, 0.70, 0.92), 6, 0.37)
+	_mountain_row(h * 0.88, h * 0.22, Color(0.22, 0.58, 0.48), 5, 0.71)
 	# 宗門剪影（中央高台建築群）
 	_sect_silhouette(Vector2(w * 0.5, h * 0.86), minf(w, h) * 0.0011)
 	# 雲海
@@ -59,7 +59,7 @@ func _draw() -> void:
 	# 底部暗角讓按鈕清楚
 	for i in range(10):
 		var t := float(i) / 9.0
-		draw_rect(Rect2(0, h * (0.78 + 0.022 * i), w, h * 0.024), Color(0.02, 0.05, 0.08, 0.05 + t * 0.30))
+		draw_rect(Rect2(0, h * (0.78 + 0.022 * i), w, h * 0.024), Color(0.02, 0.05, 0.08, 0.02 + t * 0.16))
 
 func _mountain_row(base_y: float, amp: float, col: Color, peaks: int, phase: float) -> void:
 	var w := get_rect().size.x
