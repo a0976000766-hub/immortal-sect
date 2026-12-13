@@ -1,1467 +1,1578 @@
 {
-  "cultivation_efficiency": {
-    "demon": [
-      1.5,
-      1.4,
-      1.25,
-      1.1,
-      0.95,
-      0.85,
-      0.75,
-      0.7,
-      0.65
-    ],
-    "demon_beast": [
-      1.3,
-      1.25,
-      1.15,
-      1.05,
-      0.95,
-      0.85,
-      0.8,
-      0.75,
-      0.7
-    ],
-    "human": [
-      0.8,
-      0.85,
-      0.9,
-      1.0,
-      1.1,
-      1.2,
-      1.3,
-      1.4,
-      1.5
-    ]
-  },
-  "lifespan": {
-    "demon": [
-      500,
-      800,
-      1500,
-      4000,
-      10000,
-      30000,
-      80000,
-      200000,
-      500000
-    ],
-    "demon_beast": [
-      300,
-      500,
-      1000,
-      2500,
-      6000,
-      15000,
-      40000,
-      100000,
-      300000
-    ],
-    "human": [
-      100,
-      150,
-      250,
-      500,
-      1000,
-      2000,
-      5000,
-      10000,
-      30000
-    ]
-  },
-  "race_tribulation_multiplier": {
-    "demon": 1.5,
-    "demon_beast": 1.35,
-    "human": 1.0
-  },
-  "realms": [
-    "凡人",
-    "練氣",
-    "築基",
-    "金丹",
-    "元嬰",
-    "化神",
-    "煉虛",
-    "合體",
-    "大乘"
+ "cultivation_efficiency": {
+  "demon": [
+   1.5,
+   1.4,
+   1.25,
+   1.1,
+   0.95,
+   0.85,
+   0.75,
+   0.7,
+   0.65
   ],
-  "time_ratio": {
-    "real_minutes_per_game_hour": 1
+  "demon_beast": [
+   1.3,
+   1.25,
+   1.15,
+   1.05,
+   0.95,
+   0.85,
+   0.8,
+   0.75,
+   0.7
+  ],
+  "human": [
+   0.8,
+   0.85,
+   0.9,
+   1.0,
+   1.1,
+   1.2,
+   1.3,
+   1.4,
+   1.5
+  ]
+ },
+ "lifespan": {
+  "demon": [
+   500,
+   800,
+   1500,
+   4000,
+   10000,
+   30000,
+   80000,
+   200000,
+   500000
+  ],
+  "demon_beast": [
+   300,
+   500,
+   1000,
+   2500,
+   6000,
+   15000,
+   40000,
+   100000,
+   300000
+  ],
+  "human": [
+   100,
+   150,
+   250,
+   500,
+   1000,
+   2000,
+   5000,
+   10000,
+   30000
+  ]
+ },
+ "race_tribulation_multiplier": {
+  "demon": 1.5,
+  "demon_beast": 1.35,
+  "human": 1.0
+ },
+ "realms": [
+  "凡人",
+  "練氣",
+  "築基",
+  "金丹",
+  "元嬰",
+  "化神",
+  "煉虛",
+  "合體",
+  "大乘"
+ ],
+ "time_ratio": {
+  "real_minutes_per_game_hour": 1
+ },
+ "tribulation_base": {
+  "元嬰": 80,
+  "化神": 160,
+  "合體": 640,
+  "大乘": 1280,
+  "煉虛": 320,
+  "築基": 20,
+  "練氣": 10,
+  "金丹": 40,
+  "飛升": 2560
+ },
+ "cultivation": {
+  "base_rate_per_second": 0.14,
+  "meditation_multiplier": 5.0,
+  "aptitude_base": 0.5,
+  "aptitude_scale": 0.01,
+  "realm_required": [
+   100,
+   400,
+   1200,
+   3500,
+   10000,
+   30000,
+   90000,
+   270000,
+   0
+  ],
+  "breakthrough_success": [
+   0.95,
+   0.9,
+   0.85,
+   0.75,
+   0.65,
+   0.55,
+   0.45,
+   0.35,
+   0
+  ],
+  "breakthrough_fail_loss_fraction": 0.3,
+  "spirit_root_multiplier": {
+   "天靈根": 2.0,
+   "雷靈根": 1.5,
+   "冰靈根": 1.45,
+   "風靈根": 1.4,
+   "金靈根": 1.25,
+   "木靈根": 1.2,
+   "水靈根": 1.2,
+   "火靈根": 1.25,
+   "土靈根": 1.15,
+   "雜靈根": 0.7
   },
-  "tribulation_base": {
-    "元嬰": 80,
-    "化神": 160,
-    "合體": 640,
-    "大乘": 1280,
-    "煉虛": 320,
-    "築基": 20,
-    "練氣": 10,
-    "金丹": 40,
-    "飛升": 2560
+  "offline_rate_fraction": 0.5
+ },
+ "time": {
+  "real_seconds_per_game_hour": 60,
+  "days_per_month": 30,
+  "months_per_year": 12,
+  "start_year": 1,
+  "start_month": 1,
+  "start_day": 1,
+  "start_hour": 8.0,
+  "offline_cap_real_hours": 72,
+  "seasons": [
+   "春",
+   "夏",
+   "秋",
+   "冬"
+  ]
+ },
+ "lifespan_items": {
+  "延壽丹": {
+   "years": 10
   },
-  "cultivation": {
-    "base_rate_per_second": 0.14,
-    "meditation_multiplier": 5.0,
-    "aptitude_base": 0.5,
-    "aptitude_scale": 0.01,
-    "realm_required": [
-      100,
-      400,
-      1200,
-      3500,
-      10000,
-      30000,
-      90000,
-      270000,
-      0
-    ],
-    "breakthrough_success": [
-      0.95,
-      0.9,
-      0.85,
-      0.75,
-      0.65,
-      0.55,
-      0.45,
-      0.35,
-      0
-    ],
-    "breakthrough_fail_loss_fraction": 0.3,
-    "spirit_root_multiplier": {
-      "天靈根": 2.0,
-      "雷靈根": 1.5,
-      "冰靈根": 1.45,
-      "風靈根": 1.4,
-      "金靈根": 1.25,
-      "木靈根": 1.2,
-      "水靈根": 1.2,
-      "火靈根": 1.25,
-      "土靈根": 1.15,
-      "雜靈根": 0.7
-    },
-    "offline_rate_fraction": 0.5
+  "延壽靈果": {
+   "years": 50
   },
-  "time": {
-    "real_seconds_per_game_hour": 60,
-    "days_per_month": 30,
-    "months_per_year": 12,
-    "start_year": 1,
-    "start_month": 1,
-    "start_day": 1,
-    "start_hour": 8.0,
-    "offline_cap_real_hours": 72,
-    "seasons": [
-      "春",
-      "夏",
-      "秋",
-      "冬"
-    ]
-  },
-  "lifespan_items": {
-    "延壽丹": {
-      "years": 10
-    },
-    "延壽靈果": {
-      "years": 50
-    },
-    "萬年靈芝": {
-      "years": 500
-    }
-  },
-  "race_traits": {
-    "human": {
-      "late_realm_bonus": [
-        1,
-        1,
-        1.05,
-        1.1,
-        1.18,
-        1.25,
-        1.32,
-        1.4,
-        1.5
-      ],
-      "description": "中後期悟道加速"
-    },
-    "demon_beast": {
-      "bloodline_stages": [
-        {
-          "min_realm": 0,
-          "name": "幼獸血脈",
-          "efficiency_multiplier": 1.0,
-          "appearance_stage": 0
-        },
-        {
-          "min_realm": 2,
-          "name": "覺醒血脈",
-          "efficiency_multiplier": 1.08,
-          "appearance_stage": 1
-        },
-        {
-          "min_realm": 4,
-          "name": "王族血脈",
-          "efficiency_multiplier": 1.16,
-          "appearance_stage": 2
-        },
-        {
-          "min_realm": 6,
-          "name": "神獸血脈",
-          "efficiency_multiplier": 1.25,
-          "appearance_stage": 3
-        },
-        {
-          "min_realm": 8,
-          "name": "太古血脈",
-          "efficiency_multiplier": 1.35,
-          "appearance_stage": 4
-        }
-      ]
-    },
-    "demon": {
-      "demonization": {
-        "duration_seconds": 30,
-        "cooldown_seconds": 90,
-        "efficiency_multiplier": 1.8,
-        "backlash_cultivation_loss_fraction": 0.05,
-        "backlash_debuff_seconds": 20,
-        "backlash_efficiency_multiplier": 0.7
-      }
-    },
-    "talent_effects": {
-      "劍心通明": {
-        "efficiency_multiplier": 1.05
-      },
-      "丹道奇才": {
-        "efficiency_multiplier": 1.03
-      },
-      "陣法天賦": {
-        "efficiency_multiplier": 1.03
-      },
-      "煉體奇才": {
-        "efficiency_multiplier": 1.04
-      },
-      "神識強大": {
-        "efficiency_multiplier": 1.06
-      },
-      "福緣深厚": {
-        "efficiency_multiplier": 1.02
-      },
-      "血脈覺醒": {
-        "efficiency_multiplier": 1.08
-      },
-      "心魔抗性": {
-        "efficiency_multiplier": 1.04
-      },
-      "悟性超群": {
-        "efficiency_multiplier": 1.1
-      },
-      "親和靈獸": {
-        "efficiency_multiplier": 1.03
-      }
-    }
-  },
-  "tribulation": {
-    "aptitude_base": 0.8,
-    "aptitude_scale": 0.004,
-    "race_success_penalty": 0.08,
-    "destiny_talent_multiplier": {
-      "福緣深厚": 0.9,
-      "心魔抗性": 0.95,
-      "悟性超群": 0.97,
-      "血脈覺醒": 0.97
-    },
-    "waves_by_current_realm": [
-      3,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      9
-    ],
-    "wave_interval_seconds": 0.75,
-    "kinds_by_race": {
-      "human": [
-        "雷劫"
-      ],
-      "demon_beast": [
-        "雷劫",
-        "血脈劫"
-      ],
-      "demon": [
-        "雷劫",
-        "心魔劫",
-        "魔氣反噬"
-      ]
-    },
-    "tiers": [
-      {
-        "id": "sanjiu",
-        "name": "三九天劫",
-        "bolts": 27,
-        "base_weight": 70.0,
-        "aptitude_slope": -0.3,
-        "realm_slope": -0.4,
-        "strength_multiplier": 1.0,
-        "success_penalty": 0.0,
-        "wave_interval_seconds": 0.2,
-        "bolts_per_wave": 1,
-        "cloud_count": 7,
-        "cloud_radius": 2.6,
-        "cloud_color": [
-          0.16,
-          0.17,
-          0.24
-        ],
-        "bolt_color": [
-          0.75,
-          0.9,
-          1.0
-        ]
-      },
-      {
-        "id": "liujiu",
-        "name": "六九天劫",
-        "bolts": 54,
-        "base_weight": 25.0,
-        "aptitude_slope": 0.6,
-        "realm_slope": 0.8,
-        "strength_multiplier": 1.6,
-        "success_penalty": 0.08,
-        "wave_interval_seconds": 0.13,
-        "bolts_per_wave": 2,
-        "cloud_count": 13,
-        "cloud_radius": 4.6,
-        "cloud_color": [
-          0.2,
-          0.12,
-          0.32
-        ],
-        "bolt_color": [
-          0.8,
-          0.45,
-          1.0
-        ]
-      },
-      {
-        "id": "jiuzhong",
-        "name": "九重天劫",
-        "bolts": 81,
-        "base_weight": 5.0,
-        "aptitude_slope": 1.5,
-        "realm_slope": 1.8,
-        "strength_multiplier": 2.5,
-        "success_penalty": 0.16,
-        "wave_interval_seconds": 0.09,
-        "bolts_per_wave": 3,
-        "cloud_count": 21,
-        "cloud_radius": 7.5,
-        "cloud_color": [
-          0.28,
-          0.08,
-          0.14
-        ],
-        "bolt_color": [
-          1.0,
-          0.78,
-          0.3
-        ]
-      }
-    ],
-    "special_lightning": [
-      {
-        "id": "normal",
-        "name": "凡雷",
-        "colors": [
-          [
-            0.75,
-            0.9,
-            1.0
-          ]
-        ],
-        "base_weight": 100.0,
-        "aptitude_slope": -0.5,
-        "realm_slope": -0.5,
-        "tier_weight": {
-          "sanjiu": 1.0,
-          "liujiu": 0.55,
-          "jiuzhong": 0.25
-        },
-        "race_weight": {
-          "human": 1.0,
-          "demon_beast": 1.0,
-          "demon": 1.0
-        },
-        "strength_multiplier": 1.0,
-        "success_penalty": 0.0,
-        "quench_chance": 0.0,
-        "quench_efficiency_bonus": 0.0,
-        "quench_lifespan_years": 0
-      },
-      {
-        "id": "wuxing",
-        "name": "五行雷",
-        "colors": [
-          [
-            0.3,
-            0.9,
-            0.4
-          ],
-          [
-            0.95,
-            0.35,
-            0.3
-          ],
-          [
-            0.95,
-            0.8,
-            0.3
-          ],
-          [
-            0.85,
-            0.88,
-            0.95
-          ],
-          [
-            0.3,
-            0.55,
-            1.0
-          ]
-        ],
-        "base_weight": 18.0,
-        "aptitude_slope": 0.8,
-        "realm_slope": 0.6,
-        "tier_weight": {
-          "sanjiu": 0.6,
-          "liujiu": 1.2,
-          "jiuzhong": 1.6
-        },
-        "race_weight": {
-          "human": 1.3,
-          "demon_beast": 1.0,
-          "demon": 0.7
-        },
-        "strength_multiplier": 1.25,
-        "success_penalty": 0.03,
-        "quench_chance": 0.35,
-        "quench_efficiency_bonus": 0.05,
-        "quench_lifespan_years": 20
-      },
-      {
-        "id": "zixiao",
-        "name": "紫霄神雷",
-        "colors": [
-          [
-            0.55,
-            0.2,
-            0.95
-          ]
-        ],
-        "base_weight": 8.0,
-        "aptitude_slope": 1.2,
-        "realm_slope": 1.0,
-        "tier_weight": {
-          "sanjiu": 0.25,
-          "liujiu": 1.0,
-          "jiuzhong": 1.8
-        },
-        "race_weight": {
-          "human": 1.2,
-          "demon_beast": 0.9,
-          "demon": 0.8
-        },
-        "strength_multiplier": 1.6,
-        "success_penalty": 0.07,
-        "quench_chance": 0.3,
-        "quench_efficiency_bonus": 0.08,
-        "quench_lifespan_years": 50
-      },
-      {
-        "id": "hundun",
-        "name": "混沌神雷",
-        "colors": [
-          [
-            0.35,
-            0.35,
-            0.38
-          ],
-          [
-            0.95,
-            0.78,
-            0.3
-          ]
-        ],
-        "base_weight": 3.0,
-        "aptitude_slope": 1.8,
-        "realm_slope": 1.6,
-        "tier_weight": {
-          "sanjiu": 0.08,
-          "liujiu": 0.6,
-          "jiuzhong": 2.2
-        },
-        "race_weight": {
-          "human": 0.8,
-          "demon_beast": 1.2,
-          "demon": 1.1
-        },
-        "strength_multiplier": 2.2,
-        "success_penalty": 0.12,
-        "quench_chance": 0.25,
-        "quench_efficiency_bonus": 0.12,
-        "quench_lifespan_years": 150
-      },
-      {
-        "id": "mieshi",
-        "name": "滅世劫雷",
-        "colors": [
-          [
-            0.95,
-            0.12,
-            0.18
-          ],
-          [
-            0.08,
-            0.05,
-            0.1
-          ]
-        ],
-        "base_weight": 1.2,
-        "aptitude_slope": 2.2,
-        "realm_slope": 2.2,
-        "tier_weight": {
-          "sanjiu": 0.03,
-          "liujiu": 0.35,
-          "jiuzhong": 2.8
-        },
-        "race_weight": {
-          "human": 0.6,
-          "demon_beast": 1.0,
-          "demon": 1.8
-        },
-        "strength_multiplier": 3.0,
-        "success_penalty": 0.18,
-        "quench_chance": 0.2,
-        "quench_efficiency_bonus": 0.18,
-        "quench_lifespan_years": 400
-      }
-    ],
-    "announcement": {
-      "duration_seconds": 3.5,
-      "title": "雷劫公告",
-      "subtitle": "天道示警・烏雲聚集"
-    }
-  },
-  "reincarnation": {
-    "items": {
-      "普通轉世符": {
-        "tier": "normal",
-        "aptitude_inherit_fraction": 0.0,
-        "aptitude_cap": 100,
-        "keep_spirit_root": false,
-        "inherit_talents": 0,
-        "bloodline_inherit_fraction": 0.0,
-        "past_memory_level": 0,
-        "technique_memory_level": 0,
-        "craft_cost": {
-          "輪迴碎片": 3
-        },
-        "free_source": "宗門輪迴任務獎勵或輪迴碎片合成"
-      },
-      "高階轉世符": {
-        "tier": "advanced",
-        "aptitude_inherit_fraction": 0.6,
-        "aptitude_cap": 90,
-        "keep_spirit_root": true,
-        "inherit_talents": 1,
-        "bloodline_inherit_fraction": 0.5,
-        "past_memory_level": 1,
-        "technique_memory_level": 1,
-        "craft_cost": {
-          "輪迴碎片": 10,
-          "忘川水": 2
-        },
-        "free_source": "秘境探索與宗門任務材料合成"
-      },
-      "傳說轉世符": {
-        "tier": "legendary",
-        "aptitude_inherit_fraction": 0.85,
-        "aptitude_cap": 100,
-        "keep_spirit_root": true,
-        "inherit_talents": 2,
-        "bloodline_inherit_fraction": 1.0,
-        "past_memory_level": 2,
-        "technique_memory_level": 2,
-        "craft_cost": {
-          "輪迴碎片": 30,
-          "忘川水": 5,
-          "彼岸花": 3
-        },
-        "free_source": "世界BOSS與高階秘境材料合成"
-      }
-    },
-    "materials": [
-      "輪迴碎片",
-      "忘川水",
-      "彼岸花"
-    ],
-    "free_quest_reward": {
-      "輪迴碎片": 3
-    },
-    "memory_efficiency_bonus_per_level": 0.03,
-    "technique_efficiency_bonus_per_level": 0.02,
-    "paid_policy": "付費道具不得復活原角色、不得跳過修煉與天劫；轉世後修為與境界一律重來",
-    "starting_age_range": [
-      12,
-      20
-    ]
-  },
-  "sect": {
-    "initial_resources": {
-      "靈石": 500,
-      "靈草": 120,
-      "鐵礦": 80
-    },
-    "max_level": 5,
-    "upgrade_cost_multiplier": 1.8,
-    "demolish_refund_ratio": 0.5,
-    "buildings": [
-      {
-        "id": "hall",
-        "name": "宗門大殿",
-        "base_cost": {
-          "靈石": 200
-        },
-        "production_resource": "靈石",
-        "production_per_game_hour": 6,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      },
-      {
-        "id": "library",
-        "name": "藏經閣",
-        "base_cost": {
-          "靈石": 120
-        },
-        "production_resource": "靈石",
-        "production_per_game_hour": 3,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      },
-      {
-        "id": "alchemy",
-        "name": "煉丹房",
-        "base_cost": {
-          "靈石": 150
-        },
-        "production_resource": "靈草",
-        "production_per_game_hour": 4,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      },
-      {
-        "id": "herb_garden",
-        "name": "靈藥園",
-        "base_cost": {
-          "靈石": 100
-        },
-        "production_resource": "靈草",
-        "production_per_game_hour": 6,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      },
-      {
-        "id": "cultivation_room",
-        "name": "修煉室",
-        "base_cost": {
-          "靈石": 130
-        },
-        "production_resource": "靈石",
-        "production_per_game_hour": 4,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      },
-      {
-        "id": "training",
-        "name": "練武場",
-        "base_cost": {
-          "靈石": 110
-        },
-        "production_resource": "鐵礦",
-        "production_per_game_hour": 3,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      },
-      {
-        "id": "forge",
-        "name": "鍛造坊",
-        "base_cost": {
-          "靈石": 160
-        },
-        "production_resource": "鐵礦",
-        "production_per_game_hour": 5,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      },
-      {
-        "id": "beast_garden",
-        "name": "靈獸園",
-        "base_cost": {
-          "靈石": 170
-        },
-        "production_resource": "靈草",
-        "production_per_game_hour": 4,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      },
-      {
-        "id": "array",
-        "name": "護山大陣",
-        "base_cost": {
-          "靈石": 300
-        },
-        "production_resource": "靈石",
-        "production_per_game_hour": 5,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      },
-      {
-        "id": "teleport",
-        "name": "傳送陣",
-        "base_cost": {
-          "靈石": 250
-        },
-        "production_resource": "靈石",
-        "production_per_game_hour": 2,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      },
-      {
-        "id": "treasury",
-        "name": "宗門寶庫",
-        "base_cost": {
-          "靈石": 220
-        },
-        "production_resource": "靈石",
-        "production_per_game_hour": 7,
-        "color": [
-          0.12,
-          0.55,
-          0.42
-        ]
-      }
-    ],
-    "placement_slots": [
-      [
-        -9,
-        10
-      ],
-      [
-        9,
-        10
-      ],
-      [
-        -11,
-        -2
-      ],
-      [
-        11,
-        -2
-      ],
-      [
-        -7,
-        15
-      ],
-      [
-        7,
-        15
-      ],
-      [
-        -14,
-        9
-      ],
-      [
-        14,
-        9
-      ],
-      [
-        0,
-        -11
-      ],
-      [
-        -5,
-        -13
-      ],
-      [
-        5,
-        -13
-      ],
-      [
-        -18,
-        -6
-      ],
-      [
-        18,
-        -6
-      ],
-      [
-        0,
-        18
-      ]
-    ],
-    "level_appearance": [
-      {
-        "level": 1,
-        "name": "茅草屋",
-        "wall": "#a98a5f",
-        "roof": "#c9a94e",
-        "trim": "#7a5c38",
-        "scale": 0.78,
-        "stories": 1,
-        "features": [
-          "thatch",
-          "mud_wall"
-        ]
-      },
-      {
-        "level": 2,
-        "name": "木屋",
-        "wall": "#8a5f3a",
-        "roof": "#6e4a2a",
-        "trim": "#d8b078",
-        "scale": 0.92,
-        "stories": 1,
-        "features": [
-          "wood_wall",
-          "wood_tile",
-          "window"
-        ]
-      },
-      {
-        "level": 3,
-        "name": "磚屋",
-        "wall": "#b8b0a4",
-        "roof": "#3e6b7a",
-        "trim": "#8a4a3a",
-        "scale": 1.05,
-        "stories": 1,
-        "features": [
-          "brick_wall",
-          "blue_tile",
-          "window",
-          "door"
-        ]
-      },
-      {
-        "level": 4,
-        "name": "樓閣",
-        "wall": "#f2ead8",
-        "roof": "#1e7a5a",
-        "trim": "#c93a3a",
-        "scale": 1.22,
-        "stories": 2,
-        "features": [
-          "double_story",
-          "green_tile",
-          "eaves",
-          "lanterns",
-          "pillars"
-        ]
-      },
-      {
-        "level": 5,
-        "name": "仙宮",
-        "wall": "#fff6e0",
-        "roof": "#e8b93a",
-        "trim": "#7ad7ff",
-        "scale": 1.45,
-        "stories": 2,
-        "features": [
-          "gold_tile",
-          "jade_pillars",
-          "glow",
-          "floating_island",
-          "lanterns",
-          "particles"
-        ]
-      }
-    ]
-  },
-  "exploration": {
-    "zones": [
-      {
-        "id": "wild",
-        "name": "野外荒原",
-        "min_realm": 0,
-        "danger": 1
-      },
-      {
-        "id": "beast_forest",
-        "name": "妖獸森林",
-        "min_realm": 1,
-        "danger": 2
-      },
-      {
-        "id": "secret",
-        "name": "上古秘境",
-        "min_realm": 2,
-        "danger": 3
-      },
-      {
-        "id": "cave",
-        "name": "仙人洞府",
-        "min_realm": 3,
-        "danger": 3
-      },
-      {
-        "id": "boss",
-        "name": "世界BOSS・吞天獸",
-        "min_realm": 2,
-        "danger": 5
-      }
-    ],
-    "events": [
-      {
-        "id": "monster",
-        "name": "遭遇妖獸",
-        "weight": 30,
-        "cultivation": 20,
-        "resources": {
-          "靈石": 15
-        }
-      },
-      {
-        "id": "secret",
-        "name": "發現秘境入口",
-        "weight": 12,
-        "cultivation": 60,
-        "resources": {
-          "靈石": 40
-        },
-        "materials": {
-          "忘川水": 1
-        }
-      },
-      {
-        "id": "encounter",
-        "name": "奇遇・前輩傳功",
-        "weight": 15,
-        "cultivation": 50,
-        "resources": {}
-      },
-      {
-        "id": "cave",
-        "name": "尋得洞府遺寶",
-        "weight": 13,
-        "cultivation": 35,
-        "resources": {
-          "靈石": 60,
-          "鐵礦": 20
-        },
-        "materials": {
-          "彼岸花": 1
-        }
-      },
-      {
-        "id": "treasure",
-        "name": "尋寶得靈脈",
-        "weight": 20,
-        "cultivation": 15,
-        "resources": {
-          "靈石": 80,
-          "靈草": 30
-        }
-      },
-      {
-        "id": "herbs",
-        "name": "採集靈草",
-        "weight": 10,
-        "cultivation": 10,
-        "resources": {
-          "靈草": 40
-        },
-        "materials": {
-          "輪迴碎片": 1
-        }
-      }
-    ],
-    "boss": {
-      "name": "吞天獸",
-      "power_base": 120,
-      "reward_resources": {
-        "靈石": 300,
-        "鐵礦": 80
-      },
-      "reward_materials": {
-        "忘川水": 2,
-        "彼岸花": 2,
-        "輪迴碎片": 3
-      },
-      "cultivation": 200
-    }
-  },
-  "intro": {
-    "enabled_default": true,
-    "char_interval_seconds": 0.09,
-    "hold_seconds": 1.6,
-    "text": "修仙的本質，從來不是長生不老，而是「逆天改命」。\n向內打破生老病死的鐵律，向外奪取天地萬物的造化。\n凡人順天，修士逆天——這條路，唯爭渡而已。"
-  },
-  "combat": {
-    "base_hp": 120,
-    "hp_per_realm": 90,
-    "base_mp": 60,
-    "mp_per_realm": 35,
-    "base_attack": 18,
-    "attack_per_realm": 16,
-    "base_defense": 6,
-    "defense_per_realm": 5,
-    "skills": [
-      {
-        "id": "sword_qi",
-        "name": "御劍術",
-        "min_realm": 0,
-        "cooldown_turns": 0,
-        "mp_cost": 0,
-        "multiplier": 1.0,
-        "color": "#bfe8ff",
-        "desc": "凝聚劍氣斬擊敵人"
-      },
-      {
-        "id": "fireball",
-        "name": "火球術",
-        "min_realm": 0,
-        "cooldown_turns": 2,
-        "mp_cost": 10,
-        "multiplier": 1.7,
-        "color": "#ff7a33",
-        "desc": "熾熱火球轟擊"
-      },
-      {
-        "id": "frost",
-        "name": "冰霜訣",
-        "min_realm": 1,
-        "cooldown_turns": 3,
-        "mp_cost": 14,
-        "multiplier": 1.5,
-        "color": "#7ad7ff",
-        "desc": "寒氣凍結並減速敵人",
-        "slow_turns": 2
-      },
-      {
-        "id": "thunder",
-        "name": "雷霆咒",
-        "min_realm": 2,
-        "cooldown_turns": 4,
-        "mp_cost": 22,
-        "multiplier": 2.6,
-        "color": "#c99aff",
-        "desc": "引天雷劈擊"
-      },
-      {
-        "id": "heal",
-        "name": "回春術",
-        "min_realm": 0,
-        "cooldown_turns": 3,
-        "mp_cost": 12,
-        "multiplier": 0,
-        "heal_fraction": 0.3,
-        "color": "#7dff9a",
-        "desc": "恢復氣血"
-      },
-      {
-        "id": "shield",
-        "name": "護體罡氣",
-        "min_realm": 1,
-        "cooldown_turns": 4,
-        "mp_cost": 16,
-        "multiplier": 0,
-        "shield_fraction": 0.35,
-        "color": "#ffe27a",
-        "desc": "凝聚護盾抵擋傷害"
-      }
-    ],
-    "qualities": [
-      {
-        "name": "凡品",
-        "multiplier": 1.0,
-        "weight": 55,
-        "color": "#cccccc"
-      },
-      {
-        "name": "靈器",
-        "multiplier": 1.6,
-        "weight": 28,
-        "color": "#7ad7ff"
-      },
-      {
-        "name": "寶器",
-        "multiplier": 2.4,
-        "weight": 12,
-        "color": "#c99aff"
-      },
-      {
-        "name": "仙器",
-        "multiplier": 3.6,
-        "weight": 5,
-        "color": "#ffd24d"
-      }
-    ],
-    "affixes": [
-      {
-        "name": "鋒銳",
-        "stat": "attack",
-        "value": 6
-      },
-      {
-        "name": "堅韌",
-        "stat": "defense",
-        "value": 5
-      },
-      {
-        "name": "聚靈",
-        "stat": "mp",
-        "value": 20
-      },
-      {
-        "name": "生機",
-        "stat": "hp",
-        "value": 40
-      },
-      {
-        "name": "破軍",
-        "stat": "attack",
-        "value": 10
-      },
-      {
-        "name": "玄甲",
-        "stat": "defense",
-        "value": 9
-      }
-    ],
-    "equipment_catalog": [
-      {
-        "id": "wood_sword",
-        "name": "桃木劍",
-        "slot": "weapon",
-        "attack": 8,
-        "defense": 0,
-        "visual": {
-          "color": "#b07a45",
-          "style": "wood"
-        }
-      },
-      {
-        "id": "spirit_sword",
-        "name": "青鋒靈劍",
-        "slot": "weapon",
-        "attack": 16,
-        "defense": 0,
-        "visual": {
-          "color": "#bfe8ff",
-          "style": "spirit"
-        }
-      },
-      {
-        "id": "cloth_robe",
-        "name": "粗布道袍",
-        "slot": "armor",
-        "attack": 0,
-        "defense": 5,
-        "visual": {
-          "color": "#8a7a5f",
-          "trim": "#d8c9a3",
-          "style": "plain"
-        }
-      },
-      {
-        "id": "spirit_robe",
-        "name": "流雲法衣",
-        "slot": "armor",
-        "attack": 0,
-        "defense": 11,
-        "visual": {
-          "color": "#7ad7ff",
-          "trim": "#ffffff",
-          "style": "cloud"
-        }
-      },
-      {
-        "id": "jade_pendant",
-        "name": "聚靈玉佩",
-        "slot": "artifact",
-        "attack": 4,
-        "defense": 3,
-        "mp": 25,
-        "visual": {
-          "color": "#35d99a",
-          "style": "pendant"
-        }
-      },
-      {
-        "id": "sky_mirror",
-        "name": "照天寶鏡",
-        "slot": "artifact",
-        "attack": 9,
-        "defense": 7,
-        "hp": 50,
-        "visual": {
-          "color": "#ffd24d",
-          "style": "mirror"
-        }
-      },
-      {
-        "id": "cloth_cap",
-        "name": "布巾道冠",
-        "slot": "head",
-        "attack": 0,
-        "defense": 2,
-        "visual": {
-          "color": "#6b5a43",
-          "style": "cap"
-        }
-      },
-      {
-        "id": "jade_crown",
-        "name": "白玉發冠",
-        "slot": "head",
-        "attack": 2,
-        "defense": 4,
-        "mp": 15,
-        "visual": {
-          "color": "#eafff2",
-          "style": "crown"
-        }
-      },
-      {
-        "id": "cloth_shoes",
-        "name": "布鞋",
-        "slot": "shoes",
-        "attack": 0,
-        "defense": 2,
-        "visual": {
-          "color": "#5a4632",
-          "style": "plain"
-        }
-      },
-      {
-        "id": "cloud_boots",
-        "name": "踏雲靴",
-        "slot": "shoes",
-        "attack": 3,
-        "defense": 5,
-        "hp": 20,
-        "visual": {
-          "color": "#7ad7ff",
-          "style": "cloud"
-        }
-      }
-    ],
-    "items": [
-      {
-        "id": "heal_pill",
-        "name": "回春丹",
-        "kind": "pill",
-        "heal_fraction": 0.45,
-        "desc": "恢復45%氣血"
-      },
-      {
-        "id": "mp_pill",
-        "name": "聚氣丹",
-        "kind": "pill",
-        "mp_fraction": 0.6,
-        "desc": "恢復60%靈力"
-      },
-      {
-        "id": "cult_pill",
-        "name": "培元丹",
-        "kind": "pill",
-        "cultivation": 80,
-        "desc": "修為+80"
-      },
-      {
-        "id": "fire_talisman",
-        "name": "烈火符",
-        "kind": "talisman",
-        "damage_multiplier": 2.2,
-        "desc": "符籙爆發火傷"
-      },
-      {
-        "id": "thunder_talisman",
-        "name": "五雷符",
-        "kind": "talisman",
-        "damage_multiplier": 3.2,
-        "desc": "五雷轟頂"
-      },
-      {
-        "id": "capture_talisman",
-        "name": "御獸符",
-        "kind": "talisman",
-        "capture_bonus": 0.35,
-        "desc": "提高捕捉靈獸成功率"
-      }
-    ],
-    "starter_items": {
-      "heal_pill": 3,
-      "mp_pill": 2,
-      "fire_talisman": 2,
-      "capture_talisman": 2
-    },
-    "pets": [
-      {
-        "id": "spirit_fox",
-        "name": "靈狐",
-        "attack": 12,
-        "hp": 70,
-        "capture_rate": 0.45
-      },
-      {
-        "id": "jade_rabbit",
-        "name": "玉兔",
-        "attack": 8,
-        "hp": 90,
-        "capture_rate": 0.55
-      },
-      {
-        "id": "flame_bird",
-        "name": "火羽鳥",
-        "attack": 18,
-        "hp": 65,
-        "capture_rate": 0.35
-      },
-      {
-        "id": "stone_turtle",
-        "name": "玄石龜",
-        "attack": 10,
-        "hp": 160,
-        "capture_rate": 0.4
-      },
-      {
-        "id": "thunder_wolf",
-        "name": "雷紋狼",
-        "attack": 24,
-        "hp": 110,
-        "capture_rate": 0.28
-      }
-    ],
-    "monsters": [
-      {
-        "id": "wild_wolf",
-        "name": "荒原野狼",
-        "zone": "wild",
-        "hp": 90,
-        "attack": 14,
-        "defense": 3,
-        "cultivation": 25,
-        "resources": {
-          "靈石": 20
-        },
-        "pet_id": "thunder_wolf"
-      },
-      {
-        "id": "forest_spider",
-        "name": "毒霧蜘蛛",
-        "zone": "forest",
-        "hp": 150,
-        "attack": 20,
-        "defense": 5,
-        "cultivation": 45,
-        "resources": {
-          "靈草": 15
-        },
-        "pet_id": "spirit_fox"
-      },
-      {
-        "id": "secret_guardian",
-        "name": "秘境傀儡",
-        "zone": "secret",
-        "hp": 320,
-        "attack": 34,
-        "defense": 10,
-        "cultivation": 110,
-        "resources": {
-          "鐵礦": 30,
-          "靈石": 80
-        },
-        "materials": {
-          "忘川水": 1
-        },
-        "pet_id": "stone_turtle"
-      },
-      {
-        "id": "cave_wraith",
-        "name": "洞府怨靈",
-        "zone": "cave",
-        "hp": 260,
-        "attack": 40,
-        "defense": 8,
-        "cultivation": 130,
-        "resources": {
-          "靈石": 120
-        },
-        "materials": {
-          "彼岸花": 1
-        },
-        "pet_id": "flame_bird"
-      },
-      {
-        "id": "world_boss",
-        "name": "吞天獸",
-        "zone": "boss",
-        "hp": 900,
-        "attack": 55,
-        "defense": 14,
-        "cultivation": 400,
-        "resources": {
-          "靈石": 600,
-          "靈草": 120,
-          "鐵礦": 120
-        },
-        "materials": {
-          "忘川水": 2,
-          "彼岸花": 2,
-          "輪迴碎片": 3
-        },
-        "pet_id": "thunder_wolf",
-        "boss": true
-      }
-    ],
-    "drop_equipment_chance": 0.35,
-    "drop_item_chance": 0.5,
-    "defeat_cultivation_loss_fraction": 0.1,
-    "pet_feed_cost_herb": 5,
-    "pet_exp_per_level": 100,
-    "pet_attack_per_level": 4,
-    "pet_hp_per_level": 25
+  "萬年靈芝": {
+   "years": 500
   }
+ },
+ "race_traits": {
+  "human": {
+   "late_realm_bonus": [
+    1,
+    1,
+    1.05,
+    1.1,
+    1.18,
+    1.25,
+    1.32,
+    1.4,
+    1.5
+   ],
+   "description": "中後期悟道加速"
+  },
+  "demon_beast": {
+   "bloodline_stages": [
+    {
+     "min_realm": 0,
+     "name": "幼獸血脈",
+     "efficiency_multiplier": 1.0,
+     "appearance_stage": 0
+    },
+    {
+     "min_realm": 2,
+     "name": "覺醒血脈",
+     "efficiency_multiplier": 1.08,
+     "appearance_stage": 1
+    },
+    {
+     "min_realm": 4,
+     "name": "王族血脈",
+     "efficiency_multiplier": 1.16,
+     "appearance_stage": 2
+    },
+    {
+     "min_realm": 6,
+     "name": "神獸血脈",
+     "efficiency_multiplier": 1.25,
+     "appearance_stage": 3
+    },
+    {
+     "min_realm": 8,
+     "name": "太古血脈",
+     "efficiency_multiplier": 1.35,
+     "appearance_stage": 4
+    }
+   ]
+  },
+  "demon": {
+   "demonization": {
+    "duration_seconds": 30,
+    "cooldown_seconds": 90,
+    "efficiency_multiplier": 1.8,
+    "backlash_cultivation_loss_fraction": 0.05,
+    "backlash_debuff_seconds": 20,
+    "backlash_efficiency_multiplier": 0.7
+   }
+  },
+  "talent_effects": {
+   "劍心通明": {
+    "efficiency_multiplier": 1.05
+   },
+   "丹道奇才": {
+    "efficiency_multiplier": 1.03
+   },
+   "陣法天賦": {
+    "efficiency_multiplier": 1.03
+   },
+   "煉體奇才": {
+    "efficiency_multiplier": 1.04
+   },
+   "神識強大": {
+    "efficiency_multiplier": 1.06
+   },
+   "福緣深厚": {
+    "efficiency_multiplier": 1.02
+   },
+   "血脈覺醒": {
+    "efficiency_multiplier": 1.08
+   },
+   "心魔抗性": {
+    "efficiency_multiplier": 1.04
+   },
+   "悟性超群": {
+    "efficiency_multiplier": 1.1
+   },
+   "親和靈獸": {
+    "efficiency_multiplier": 1.03
+   }
+  }
+ },
+ "tribulation": {
+  "aptitude_base": 0.8,
+  "aptitude_scale": 0.004,
+  "race_success_penalty": 0.08,
+  "destiny_talent_multiplier": {
+   "福緣深厚": 0.9,
+   "心魔抗性": 0.95,
+   "悟性超群": 0.97,
+   "血脈覺醒": 0.97
+  },
+  "waves_by_current_realm": [
+   3,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   9
+  ],
+  "wave_interval_seconds": 0.75,
+  "kinds_by_race": {
+   "human": [
+    "雷劫"
+   ],
+   "demon_beast": [
+    "雷劫",
+    "血脈劫"
+   ],
+   "demon": [
+    "雷劫",
+    "心魔劫",
+    "魔氣反噬"
+   ]
+  },
+  "tiers": [
+   {
+    "id": "sanjiu",
+    "name": "三九天劫",
+    "bolts": 27,
+    "base_weight": 70.0,
+    "aptitude_slope": -0.3,
+    "realm_slope": -0.4,
+    "strength_multiplier": 1.0,
+    "success_penalty": 0.0,
+    "wave_interval_seconds": 0.2,
+    "bolts_per_wave": 1,
+    "cloud_count": 7,
+    "cloud_radius": 2.6,
+    "cloud_color": [
+     0.16,
+     0.17,
+     0.24
+    ],
+    "bolt_color": [
+     0.75,
+     0.9,
+     1.0
+    ]
+   },
+   {
+    "id": "liujiu",
+    "name": "六九天劫",
+    "bolts": 54,
+    "base_weight": 25.0,
+    "aptitude_slope": 0.6,
+    "realm_slope": 0.8,
+    "strength_multiplier": 1.6,
+    "success_penalty": 0.08,
+    "wave_interval_seconds": 0.13,
+    "bolts_per_wave": 2,
+    "cloud_count": 13,
+    "cloud_radius": 4.6,
+    "cloud_color": [
+     0.2,
+     0.12,
+     0.32
+    ],
+    "bolt_color": [
+     0.8,
+     0.45,
+     1.0
+    ]
+   },
+   {
+    "id": "jiuzhong",
+    "name": "九重天劫",
+    "bolts": 81,
+    "base_weight": 5.0,
+    "aptitude_slope": 1.5,
+    "realm_slope": 1.8,
+    "strength_multiplier": 2.5,
+    "success_penalty": 0.16,
+    "wave_interval_seconds": 0.09,
+    "bolts_per_wave": 3,
+    "cloud_count": 21,
+    "cloud_radius": 7.5,
+    "cloud_color": [
+     0.28,
+     0.08,
+     0.14
+    ],
+    "bolt_color": [
+     1.0,
+     0.78,
+     0.3
+    ]
+   }
+  ],
+  "special_lightning": [
+   {
+    "id": "normal",
+    "name": "凡雷",
+    "colors": [
+     [
+      0.75,
+      0.9,
+      1.0
+     ]
+    ],
+    "base_weight": 100.0,
+    "aptitude_slope": -0.5,
+    "realm_slope": -0.5,
+    "tier_weight": {
+     "sanjiu": 1.0,
+     "liujiu": 0.55,
+     "jiuzhong": 0.25
+    },
+    "race_weight": {
+     "human": 1.0,
+     "demon_beast": 1.0,
+     "demon": 1.0
+    },
+    "strength_multiplier": 1.0,
+    "success_penalty": 0.0,
+    "quench_chance": 0.0,
+    "quench_efficiency_bonus": 0.0,
+    "quench_lifespan_years": 0
+   },
+   {
+    "id": "wuxing",
+    "name": "五行雷",
+    "colors": [
+     [
+      0.3,
+      0.9,
+      0.4
+     ],
+     [
+      0.95,
+      0.35,
+      0.3
+     ],
+     [
+      0.95,
+      0.8,
+      0.3
+     ],
+     [
+      0.85,
+      0.88,
+      0.95
+     ],
+     [
+      0.3,
+      0.55,
+      1.0
+     ]
+    ],
+    "base_weight": 18.0,
+    "aptitude_slope": 0.8,
+    "realm_slope": 0.6,
+    "tier_weight": {
+     "sanjiu": 0.6,
+     "liujiu": 1.2,
+     "jiuzhong": 1.6
+    },
+    "race_weight": {
+     "human": 1.3,
+     "demon_beast": 1.0,
+     "demon": 0.7
+    },
+    "strength_multiplier": 1.25,
+    "success_penalty": 0.03,
+    "quench_chance": 0.35,
+    "quench_efficiency_bonus": 0.05,
+    "quench_lifespan_years": 20
+   },
+   {
+    "id": "zixiao",
+    "name": "紫霄神雷",
+    "colors": [
+     [
+      0.55,
+      0.2,
+      0.95
+     ]
+    ],
+    "base_weight": 8.0,
+    "aptitude_slope": 1.2,
+    "realm_slope": 1.0,
+    "tier_weight": {
+     "sanjiu": 0.25,
+     "liujiu": 1.0,
+     "jiuzhong": 1.8
+    },
+    "race_weight": {
+     "human": 1.2,
+     "demon_beast": 0.9,
+     "demon": 0.8
+    },
+    "strength_multiplier": 1.6,
+    "success_penalty": 0.07,
+    "quench_chance": 0.3,
+    "quench_efficiency_bonus": 0.08,
+    "quench_lifespan_years": 50
+   },
+   {
+    "id": "hundun",
+    "name": "混沌神雷",
+    "colors": [
+     [
+      0.35,
+      0.35,
+      0.38
+     ],
+     [
+      0.95,
+      0.78,
+      0.3
+     ]
+    ],
+    "base_weight": 3.0,
+    "aptitude_slope": 1.8,
+    "realm_slope": 1.6,
+    "tier_weight": {
+     "sanjiu": 0.08,
+     "liujiu": 0.6,
+     "jiuzhong": 2.2
+    },
+    "race_weight": {
+     "human": 0.8,
+     "demon_beast": 1.2,
+     "demon": 1.1
+    },
+    "strength_multiplier": 2.2,
+    "success_penalty": 0.12,
+    "quench_chance": 0.25,
+    "quench_efficiency_bonus": 0.12,
+    "quench_lifespan_years": 150
+   },
+   {
+    "id": "mieshi",
+    "name": "滅世劫雷",
+    "colors": [
+     [
+      0.95,
+      0.12,
+      0.18
+     ],
+     [
+      0.08,
+      0.05,
+      0.1
+     ]
+    ],
+    "base_weight": 1.2,
+    "aptitude_slope": 2.2,
+    "realm_slope": 2.2,
+    "tier_weight": {
+     "sanjiu": 0.03,
+     "liujiu": 0.35,
+     "jiuzhong": 2.8
+    },
+    "race_weight": {
+     "human": 0.6,
+     "demon_beast": 1.0,
+     "demon": 1.8
+    },
+    "strength_multiplier": 3.0,
+    "success_penalty": 0.18,
+    "quench_chance": 0.2,
+    "quench_efficiency_bonus": 0.18,
+    "quench_lifespan_years": 400
+   }
+  ],
+  "announcement": {
+   "duration_seconds": 3.5,
+   "title": "雷劫公告",
+   "subtitle": "天道示警・烏雲聚集"
+  }
+ },
+ "reincarnation": {
+  "items": {
+   "普通轉世符": {
+    "tier": "normal",
+    "aptitude_inherit_fraction": 0.0,
+    "aptitude_cap": 100,
+    "keep_spirit_root": false,
+    "inherit_talents": 0,
+    "bloodline_inherit_fraction": 0.0,
+    "past_memory_level": 0,
+    "technique_memory_level": 0,
+    "craft_cost": {
+     "輪迴碎片": 3
+    },
+    "free_source": "宗門輪迴任務獎勵或輪迴碎片合成"
+   },
+   "高階轉世符": {
+    "tier": "advanced",
+    "aptitude_inherit_fraction": 0.6,
+    "aptitude_cap": 90,
+    "keep_spirit_root": true,
+    "inherit_talents": 1,
+    "bloodline_inherit_fraction": 0.5,
+    "past_memory_level": 1,
+    "technique_memory_level": 1,
+    "craft_cost": {
+     "輪迴碎片": 10,
+     "忘川水": 2
+    },
+    "free_source": "秘境探索與宗門任務材料合成"
+   },
+   "傳說轉世符": {
+    "tier": "legendary",
+    "aptitude_inherit_fraction": 0.85,
+    "aptitude_cap": 100,
+    "keep_spirit_root": true,
+    "inherit_talents": 2,
+    "bloodline_inherit_fraction": 1.0,
+    "past_memory_level": 2,
+    "technique_memory_level": 2,
+    "craft_cost": {
+     "輪迴碎片": 30,
+     "忘川水": 5,
+     "彼岸花": 3
+    },
+    "free_source": "世界BOSS與高階秘境材料合成"
+   }
+  },
+  "materials": [
+   "輪迴碎片",
+   "忘川水",
+   "彼岸花"
+  ],
+  "free_quest_reward": {
+   "輪迴碎片": 3
+  },
+  "memory_efficiency_bonus_per_level": 0.03,
+  "technique_efficiency_bonus_per_level": 0.02,
+  "paid_policy": "付費道具不得復活原角色、不得跳過修煉與天劫；轉世後修為與境界一律重來",
+  "starting_age_range": [
+   12,
+   20
+  ]
+ },
+ "sect": {
+  "initial_resources": {
+   "靈石": 500,
+   "靈草": 120,
+   "鐵礦": 80
+  },
+  "max_level": 5,
+  "upgrade_cost_multiplier": 1.8,
+  "demolish_refund_ratio": 0.5,
+  "buildings": [
+   {
+    "id": "hall",
+    "name": "宗門大殿",
+    "base_cost": {
+     "靈石": 200
+    },
+    "production_resource": "靈石",
+    "production_per_game_hour": 6,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   },
+   {
+    "id": "library",
+    "name": "藏經閣",
+    "base_cost": {
+     "靈石": 120
+    },
+    "production_resource": "靈石",
+    "production_per_game_hour": 3,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   },
+   {
+    "id": "alchemy",
+    "name": "煉丹房",
+    "base_cost": {
+     "靈石": 150
+    },
+    "production_resource": "靈草",
+    "production_per_game_hour": 4,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   },
+   {
+    "id": "herb_garden",
+    "name": "靈藥園",
+    "base_cost": {
+     "靈石": 100
+    },
+    "production_resource": "靈草",
+    "production_per_game_hour": 6,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   },
+   {
+    "id": "cultivation_room",
+    "name": "修煉室",
+    "base_cost": {
+     "靈石": 130
+    },
+    "production_resource": "靈石",
+    "production_per_game_hour": 4,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   },
+   {
+    "id": "training",
+    "name": "練武場",
+    "base_cost": {
+     "靈石": 110
+    },
+    "production_resource": "鐵礦",
+    "production_per_game_hour": 3,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   },
+   {
+    "id": "forge",
+    "name": "鍛造坊",
+    "base_cost": {
+     "靈石": 160
+    },
+    "production_resource": "鐵礦",
+    "production_per_game_hour": 5,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   },
+   {
+    "id": "beast_garden",
+    "name": "靈獸園",
+    "base_cost": {
+     "靈石": 170
+    },
+    "production_resource": "靈草",
+    "production_per_game_hour": 4,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   },
+   {
+    "id": "array",
+    "name": "護山大陣",
+    "base_cost": {
+     "靈石": 300
+    },
+    "production_resource": "靈石",
+    "production_per_game_hour": 5,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   },
+   {
+    "id": "teleport",
+    "name": "傳送陣",
+    "base_cost": {
+     "靈石": 250
+    },
+    "production_resource": "靈石",
+    "production_per_game_hour": 2,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   },
+   {
+    "id": "treasury",
+    "name": "宗門寶庫",
+    "base_cost": {
+     "靈石": 220
+    },
+    "production_resource": "靈石",
+    "production_per_game_hour": 7,
+    "color": [
+     0.12,
+     0.55,
+     0.42
+    ]
+   }
+  ],
+  "placement_slots": [
+   [
+    -9,
+    10
+   ],
+   [
+    9,
+    10
+   ],
+   [
+    -11,
+    -2
+   ],
+   [
+    11,
+    -2
+   ],
+   [
+    -7,
+    15
+   ],
+   [
+    7,
+    15
+   ],
+   [
+    -14,
+    9
+   ],
+   [
+    14,
+    9
+   ],
+   [
+    0,
+    -11
+   ],
+   [
+    -5,
+    -13
+   ],
+   [
+    5,
+    -13
+   ],
+   [
+    -18,
+    -6
+   ],
+   [
+    18,
+    -6
+   ],
+   [
+    0,
+    18
+   ]
+  ],
+  "level_appearance": [
+   {
+    "level": 1,
+    "name": "茅草屋",
+    "wall": "#a98a5f",
+    "roof": "#c9a94e",
+    "trim": "#7a5c38",
+    "scale": 0.78,
+    "stories": 1,
+    "features": [
+     "thatch",
+     "mud_wall"
+    ]
+   },
+   {
+    "level": 2,
+    "name": "木屋",
+    "wall": "#8a5f3a",
+    "roof": "#6e4a2a",
+    "trim": "#d8b078",
+    "scale": 0.92,
+    "stories": 1,
+    "features": [
+     "wood_wall",
+     "wood_tile",
+     "window"
+    ]
+   },
+   {
+    "level": 3,
+    "name": "磚屋",
+    "wall": "#b8b0a4",
+    "roof": "#3e6b7a",
+    "trim": "#8a4a3a",
+    "scale": 1.05,
+    "stories": 1,
+    "features": [
+     "brick_wall",
+     "blue_tile",
+     "window",
+     "door"
+    ]
+   },
+   {
+    "level": 4,
+    "name": "樓閣",
+    "wall": "#f2ead8",
+    "roof": "#1e7a5a",
+    "trim": "#c93a3a",
+    "scale": 1.22,
+    "stories": 2,
+    "features": [
+     "double_story",
+     "green_tile",
+     "eaves",
+     "lanterns",
+     "pillars"
+    ]
+   },
+   {
+    "level": 5,
+    "name": "仙宮",
+    "wall": "#fff6e0",
+    "roof": "#e8b93a",
+    "trim": "#7ad7ff",
+    "scale": 1.45,
+    "stories": 2,
+    "features": [
+     "gold_tile",
+     "jade_pillars",
+     "glow",
+     "floating_island",
+     "lanterns",
+     "particles"
+    ]
+   }
+  ]
+ },
+ "exploration": {
+  "zones": [
+   {
+    "id": "wild",
+    "name": "野外荒原",
+    "min_realm": 0,
+    "danger": 1
+   },
+   {
+    "id": "beast_forest",
+    "name": "妖獸森林",
+    "min_realm": 1,
+    "danger": 2
+   },
+   {
+    "id": "secret",
+    "name": "上古秘境",
+    "min_realm": 2,
+    "danger": 3
+   },
+   {
+    "id": "cave",
+    "name": "仙人洞府",
+    "min_realm": 3,
+    "danger": 3
+   },
+   {
+    "id": "boss",
+    "name": "世界BOSS・吞天獸",
+    "min_realm": 2,
+    "danger": 5
+   }
+  ],
+  "events": [
+   {
+    "id": "monster",
+    "name": "遭遇妖獸",
+    "weight": 30,
+    "cultivation": 20,
+    "resources": {
+     "靈石": 15
+    }
+   },
+   {
+    "id": "secret",
+    "name": "發現秘境入口",
+    "weight": 12,
+    "cultivation": 60,
+    "resources": {
+     "靈石": 40
+    },
+    "materials": {
+     "忘川水": 1
+    }
+   },
+   {
+    "id": "encounter",
+    "name": "奇遇・前輩傳功",
+    "weight": 15,
+    "cultivation": 50,
+    "resources": {}
+   },
+   {
+    "id": "cave",
+    "name": "尋得洞府遺寶",
+    "weight": 13,
+    "cultivation": 35,
+    "resources": {
+     "靈石": 60,
+     "鐵礦": 20
+    },
+    "materials": {
+     "彼岸花": 1
+    }
+   },
+   {
+    "id": "treasure",
+    "name": "尋寶得靈脈",
+    "weight": 20,
+    "cultivation": 15,
+    "resources": {
+     "靈石": 80,
+     "靈草": 30
+    }
+   },
+   {
+    "id": "herbs",
+    "name": "採集靈草",
+    "weight": 10,
+    "cultivation": 10,
+    "resources": {
+     "靈草": 40
+    },
+    "materials": {
+     "輪迴碎片": 1
+    }
+   }
+  ],
+  "boss": {
+   "name": "吞天獸",
+   "power_base": 120,
+   "reward_resources": {
+    "靈石": 300,
+    "鐵礦": 80
+   },
+   "reward_materials": {
+    "忘川水": 2,
+    "彼岸花": 2,
+    "輪迴碎片": 3
+   },
+   "cultivation": 200
+  }
+ },
+ "intro": {
+  "enabled_default": true,
+  "char_interval_seconds": 0.09,
+  "hold_seconds": 1.6,
+  "text": "修仙的本質，從來不是長生不老，而是「逆天改命」。\n向內打破生老病死的鐵律，向外奪取天地萬物的造化。\n凡人順天，修士逆天——這條路，唯爭渡而已。"
+ },
+ "combat": {
+  "base_hp": 120,
+  "hp_per_realm": 90,
+  "base_mp": 60,
+  "mp_per_realm": 35,
+  "base_attack": 18,
+  "attack_per_realm": 16,
+  "base_defense": 6,
+  "defense_per_realm": 5,
+  "skills": [
+   {
+    "id": "sword_qi",
+    "name": "御劍術",
+    "min_realm": 0,
+    "cooldown_turns": 0,
+    "mp_cost": 0,
+    "multiplier": 1.0,
+    "color": "#bfe8ff",
+    "desc": "凝聚劍氣斬擊敵人"
+   },
+   {
+    "id": "fireball",
+    "name": "火球術",
+    "min_realm": 0,
+    "cooldown_turns": 2,
+    "mp_cost": 10,
+    "multiplier": 1.7,
+    "color": "#ff7a33",
+    "desc": "熾熱火球轟擊"
+   },
+   {
+    "id": "frost",
+    "name": "冰霜訣",
+    "min_realm": 1,
+    "cooldown_turns": 3,
+    "mp_cost": 14,
+    "multiplier": 1.5,
+    "color": "#7ad7ff",
+    "desc": "寒氣凍結並減速敵人",
+    "slow_turns": 2
+   },
+   {
+    "id": "thunder",
+    "name": "雷霆咒",
+    "min_realm": 2,
+    "cooldown_turns": 4,
+    "mp_cost": 22,
+    "multiplier": 2.6,
+    "color": "#c99aff",
+    "desc": "引天雷劈擊"
+   },
+   {
+    "id": "heal",
+    "name": "回春術",
+    "min_realm": 0,
+    "cooldown_turns": 3,
+    "mp_cost": 12,
+    "multiplier": 0,
+    "heal_fraction": 0.3,
+    "color": "#7dff9a",
+    "desc": "恢復氣血"
+   },
+   {
+    "id": "shield",
+    "name": "護體罡氣",
+    "min_realm": 1,
+    "cooldown_turns": 4,
+    "mp_cost": 16,
+    "multiplier": 0,
+    "shield_fraction": 0.35,
+    "color": "#ffe27a",
+    "desc": "凝聚護盾抵擋傷害"
+   }
+  ],
+  "qualities": [
+   {
+    "name": "凡品",
+    "multiplier": 1.0,
+    "weight": 55,
+    "color": "#cccccc"
+   },
+   {
+    "name": "靈器",
+    "multiplier": 1.6,
+    "weight": 28,
+    "color": "#7ad7ff"
+   },
+   {
+    "name": "寶器",
+    "multiplier": 2.4,
+    "weight": 12,
+    "color": "#c99aff"
+   },
+   {
+    "name": "仙器",
+    "multiplier": 3.6,
+    "weight": 5,
+    "color": "#ffd24d"
+   }
+  ],
+  "affixes": [
+   {
+    "name": "鋒銳",
+    "stat": "attack",
+    "value": 6
+   },
+   {
+    "name": "堅韌",
+    "stat": "defense",
+    "value": 5
+   },
+   {
+    "name": "聚靈",
+    "stat": "mp",
+    "value": 20
+   },
+   {
+    "name": "生機",
+    "stat": "hp",
+    "value": 40
+   },
+   {
+    "name": "破軍",
+    "stat": "attack",
+    "value": 10
+   },
+   {
+    "name": "玄甲",
+    "stat": "defense",
+    "value": 9
+   }
+  ],
+  "equipment_catalog": [
+   {
+    "id": "wood_sword",
+    "name": "桃木劍",
+    "slot": "weapon",
+    "attack": 8,
+    "defense": 0,
+    "visual": {
+     "color": "#b07a45",
+     "style": "wood"
+    }
+   },
+   {
+    "id": "spirit_sword",
+    "name": "青鋒靈劍",
+    "slot": "weapon",
+    "attack": 16,
+    "defense": 0,
+    "visual": {
+     "color": "#bfe8ff",
+     "style": "spirit"
+    }
+   },
+   {
+    "id": "cloth_robe",
+    "name": "粗布道袍",
+    "slot": "armor",
+    "attack": 0,
+    "defense": 5,
+    "visual": {
+     "color": "#8a7a5f",
+     "trim": "#d8c9a3",
+     "style": "plain"
+    }
+   },
+   {
+    "id": "spirit_robe",
+    "name": "流雲法衣",
+    "slot": "armor",
+    "attack": 0,
+    "defense": 11,
+    "visual": {
+     "color": "#7ad7ff",
+     "trim": "#ffffff",
+     "style": "cloud"
+    }
+   },
+   {
+    "id": "jade_pendant",
+    "name": "聚靈玉佩",
+    "slot": "artifact",
+    "attack": 4,
+    "defense": 3,
+    "mp": 25,
+    "visual": {
+     "color": "#35d99a",
+     "style": "pendant"
+    }
+   },
+   {
+    "id": "sky_mirror",
+    "name": "照天寶鏡",
+    "slot": "artifact",
+    "attack": 9,
+    "defense": 7,
+    "hp": 50,
+    "visual": {
+     "color": "#ffd24d",
+     "style": "mirror"
+    }
+   },
+   {
+    "id": "cloth_cap",
+    "name": "布巾道冠",
+    "slot": "head",
+    "attack": 0,
+    "defense": 2,
+    "visual": {
+     "color": "#6b5a43",
+     "style": "cap"
+    }
+   },
+   {
+    "id": "jade_crown",
+    "name": "白玉發冠",
+    "slot": "head",
+    "attack": 2,
+    "defense": 4,
+    "mp": 15,
+    "visual": {
+     "color": "#eafff2",
+     "style": "crown"
+    }
+   },
+   {
+    "id": "cloth_shoes",
+    "name": "布鞋",
+    "slot": "shoes",
+    "attack": 0,
+    "defense": 2,
+    "visual": {
+     "color": "#5a4632",
+     "style": "plain"
+    }
+   },
+   {
+    "id": "cloud_boots",
+    "name": "踏雲靴",
+    "slot": "shoes",
+    "attack": 3,
+    "defense": 5,
+    "hp": 20,
+    "visual": {
+     "color": "#7ad7ff",
+     "style": "cloud"
+    }
+   }
+  ],
+  "items": [
+   {
+    "id": "heal_pill",
+    "name": "回春丹",
+    "kind": "pill",
+    "heal_fraction": 0.45,
+    "desc": "恢復45%氣血"
+   },
+   {
+    "id": "mp_pill",
+    "name": "聚氣丹",
+    "kind": "pill",
+    "mp_fraction": 0.6,
+    "desc": "恢復60%靈力"
+   },
+   {
+    "id": "cult_pill",
+    "name": "培元丹",
+    "kind": "pill",
+    "cultivation": 80,
+    "desc": "修為+80"
+   },
+   {
+    "id": "fire_talisman",
+    "name": "烈火符",
+    "kind": "talisman",
+    "damage_multiplier": 2.2,
+    "desc": "符籙爆發火傷"
+   },
+   {
+    "id": "thunder_talisman",
+    "name": "五雷符",
+    "kind": "talisman",
+    "damage_multiplier": 3.2,
+    "desc": "五雷轟頂"
+   },
+   {
+    "id": "capture_talisman",
+    "name": "御獸符",
+    "kind": "talisman",
+    "capture_bonus": 0.35,
+    "desc": "提高捕捉靈獸成功率"
+   }
+  ],
+  "starter_items": {
+   "heal_pill": 3,
+   "mp_pill": 2,
+   "fire_talisman": 2,
+   "capture_talisman": 2
+  },
+  "pets": [
+   {
+    "id": "spirit_fox",
+    "name": "靈狐",
+    "attack": 12,
+    "hp": 70,
+    "capture_rate": 0.45
+   },
+   {
+    "id": "jade_rabbit",
+    "name": "玉兔",
+    "attack": 8,
+    "hp": 90,
+    "capture_rate": 0.55
+   },
+   {
+    "id": "flame_bird",
+    "name": "火羽鳥",
+    "attack": 18,
+    "hp": 65,
+    "capture_rate": 0.35
+   },
+   {
+    "id": "stone_turtle",
+    "name": "玄石龜",
+    "attack": 10,
+    "hp": 160,
+    "capture_rate": 0.4
+   },
+   {
+    "id": "thunder_wolf",
+    "name": "雷紋狼",
+    "attack": 24,
+    "hp": 110,
+    "capture_rate": 0.28
+   }
+  ],
+  "monsters": [
+   {
+    "id": "wild_wolf",
+    "name": "荒原野狼",
+    "zone": "wild",
+    "hp": 90,
+    "attack": 14,
+    "defense": 3,
+    "cultivation": 25,
+    "resources": {
+     "靈石": 20
+    },
+    "pet_id": "thunder_wolf"
+   },
+   {
+    "id": "forest_spider",
+    "name": "毒霧蜘蛛",
+    "zone": "forest",
+    "hp": 150,
+    "attack": 20,
+    "defense": 5,
+    "cultivation": 45,
+    "resources": {
+     "靈草": 15
+    },
+    "pet_id": "spirit_fox"
+   },
+   {
+    "id": "secret_guardian",
+    "name": "秘境傀儡",
+    "zone": "secret",
+    "hp": 320,
+    "attack": 34,
+    "defense": 10,
+    "cultivation": 110,
+    "resources": {
+     "鐵礦": 30,
+     "靈石": 80
+    },
+    "materials": {
+     "忘川水": 1
+    },
+    "pet_id": "stone_turtle"
+   },
+   {
+    "id": "cave_wraith",
+    "name": "洞府怨靈",
+    "zone": "cave",
+    "hp": 260,
+    "attack": 40,
+    "defense": 8,
+    "cultivation": 130,
+    "resources": {
+     "靈石": 120
+    },
+    "materials": {
+     "彼岸花": 1
+    },
+    "pet_id": "flame_bird"
+   },
+   {
+    "id": "world_boss",
+    "name": "吞天獸",
+    "zone": "boss",
+    "hp": 900,
+    "attack": 55,
+    "defense": 14,
+    "cultivation": 400,
+    "resources": {
+     "靈石": 600,
+     "靈草": 120,
+     "鐵礦": 120
+    },
+    "materials": {
+     "忘川水": 2,
+     "彼岸花": 2,
+     "輪迴碎片": 3
+    },
+    "pet_id": "thunder_wolf",
+    "boss": true
+   }
+  ],
+  "drop_equipment_chance": 0.35,
+  "drop_item_chance": 0.5,
+  "defeat_cultivation_loss_fraction": 0.1,
+  "pet_feed_cost_herb": 5,
+  "pet_exp_per_level": 100,
+  "pet_attack_per_level": 4,
+  "pet_hp_per_level": 25
+ },
+ "backpack": {
+  "stack_max": {
+   "pill": 99,
+   "talisman": 99,
+   "material": 99,
+   "equipment": 1
+  },
+  "tiers": [
+   {
+    "id": "cloth_bag",
+    "name": "布袋",
+    "capacity": 20,
+    "price": 0,
+    "desc": "凡人布袋，勉強裝些丹藥"
+   },
+   {
+    "id": "qiankun_bag",
+    "name": "乾坤袋",
+    "capacity": 40,
+    "price": 300,
+    "desc": "內藏乾坤，空間翻倍"
+   },
+   {
+    "id": "storage_ring",
+    "name": "儲物戒",
+    "capacity": 80,
+    "price": 1200,
+    "desc": "戒中自成空間"
+   },
+   {
+    "id": "xumi_ring",
+    "name": "須彌戒",
+    "capacity": 160,
+    "price": 5000,
+    "desc": "須彌納芥子"
+   },
+   {
+    "id": "small_world",
+    "name": "小世界",
+    "capacity": 320,
+    "price": 20000,
+    "desc": "一方小天地，萬物皆可納"
+   }
+  ],
+  "upgrade": {
+   "slots_per_upgrade": 10,
+   "max_bonus": 100,
+   "base_spirit_stones": 150,
+   "stone_growth": 1.6,
+   "material": "鐵礦",
+   "base_material": 20,
+   "material_growth": 1.5
+  },
+  "decompose": {
+   "cloth_bag": {
+    "靈石": 10
+   },
+   "qiankun_bag": {
+    "靈石": 120,
+    "鐵礦": 10
+   },
+   "storage_ring": {
+    "靈石": 500,
+    "鐵礦": 40
+   },
+   "xumi_ring": {
+    "靈石": 2000,
+    "鐵礦": 120
+   },
+   "small_world": {
+    "靈石": 8000,
+    "鐵礦": 400
+   }
+  },
+  "drop": {
+   "exploration_chance_per_danger": 0.02,
+   "combat_chance": 0.03,
+   "boss_chance": 0.25,
+   "tier_weights_by_danger": {
+    "1": [
+     70,
+     25,
+     5,
+     0,
+     0
+    ],
+    "2": [
+     45,
+     35,
+     16,
+     4,
+     0
+    ],
+    "3": [
+     25,
+     35,
+     28,
+     10,
+     2
+    ],
+    "5": [
+     5,
+     20,
+     35,
+     28,
+     12
+    ]
+   }
+  },
+  "shop_note": "靈石購買，擁有多個背包自動以空間最大者生效，舊背包可分解"
+ }
 }

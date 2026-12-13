@@ -1329,6 +1329,8 @@ func _do_explore() -> void:
 	if int(r.get("cultivation_loss", 0)) > 0: lines.append("修為損失 %d" % int(r["cultivation_loss"]))
 	for k in r.get("resources", {}): lines.append("%s +%d" % [k, int(r["resources"][k])])
 	for k in r.get("materials", {}): lines.append("獲得材料 %s ×%d" % [k, int(r["materials"][k])])
+	if not r.get("backpack", {}).is_empty():
+		lines.append("尋得背包【%s】！空間 %d" % [r["backpack"].get("name", ""), int(r["backpack"].get("capacity_after", 0))])
 	if result: result.text = "\n".join(lines)
 	_show_toast(str(r["event_name"]))
 	_save_now()
@@ -1591,8 +1593,14 @@ func _combat_events(r: Dictionary) -> void:
 			for k in rewards.get("resources", {}): lines.append("%s +%d" % [k, int(rewards["resources"][k])])
 			for k in rewards.get("materials", {}): lines.append("材料 %s ×%d" % [k, int(rewards["materials"][k])])
 			for k in rewards.get("items", {}): lines.append("獲得%s" % InventoryManager.item_by_id(k).get("name", k))
-			if not rewards.get("equipment", {}).is_empty():
+			if rewards.get("equipment", {}).get("full", false):
+				lines.append("背包已滿，裝備無法拾取！")
+			elif not rewards.get("equipment", {}).is_empty():
 				lines.append("掉落裝備：" + InventoryManager.equipment_text(rewards["equipment"]))
+			if rewards.get("bag_full", false):
+				lines.append("背包已滿，道具無法拾取！")
+			if not rewards.get("backpack", {}).is_empty():
+				lines.append("掉落背包【%s】！空間 %d" % [rewards["backpack"].get("name", ""), int(rewards["backpack"].get("capacity_after", 0))])
 		else:
 			lines.append("戰鬥失敗，修為損失 %d" % int(rewards.get("cultivation_loss", 0)))
 		_show_toast("　".join(lines))
@@ -1655,6 +1663,20 @@ func _build_inventory_overlay(layer: CanvasLayer) -> void:
 	doll_root.add_child(doll_light)
 	_doll_preview = ChibiCharacter.new()
 	doll_root.add_child(_doll_preview)
+	var cap_label := Label.new()
+	cap_label.name = "CapacityLabel"
+	cap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap_label.add_theme_font_size_override("font_size", 34)
+	cap_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
+	vbox.add_child(cap_label)
+	var grid := GridContainer.new()
+	grid.name = "BagGrid"
+	grid.columns = 5
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vbox.add_child(grid)
+	var bp_box := VBoxContainer.new()
+	bp_box.name = "BackpackBox"
+	vbox.add_child(bp_box)
 	var slot_box := VBoxContainer.new()
 	slot_box.name = "EquipmentSlots"
 	vbox.add_child(slot_box)
@@ -1738,6 +1760,95 @@ func _refresh_inventory_overlay() -> void:
 			btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			btn.pressed.connect(_equip_from_bag.bind(int(eq.get("uid", -1))))
 			bag_box.add_child(btn)
+	var cap_label := _inventory_overlay.find_child("CapacityLabel", true, false) as Label
+	if cap_label:
+		cap_label.text = "背包空間 %d/%d%s" % [InventoryManager.used_slots(character),
+			InventoryManager.capacity(character), "（已滿！）" if InventoryManager.is_full(character) else ""]
+	var grid := _inventory_overlay.find_child("BagGrid", true, false) as GridContainer
+	if grid:
+		for ch in grid.get_children(): ch.queue_free()
+		var cells: Array = []
+		for item in InventoryManager.item_catalog():
+			var n := InventoryManager.item_count(character, str(item["id"]))
+			if n > 0: cells.append("%s\n×%d" % [item["name"], n])
+		for mat in character.get("materials", {}):
+			if int(character["materials"][mat]) > 0:
+				cells.append("%s\n×%d" % [mat, int(character["materials"][mat])])
+		for eq in inv["equipment_bag"]:
+			cells.append("【%s】\n%s" % [eq.get("quality", ""), eq.get("name", "")])
+		var total := InventoryManager.capacity(character)
+		for i in range(mini(total, 60)):
+			var cell := Label.new()
+			cell.custom_minimum_size = Vector2(150, 96)
+			cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			cell.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cell.add_theme_font_size_override("font_size", 24)
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.10, 0.16, 0.20, 0.92) if i < cells.size() else Color(0.06, 0.09, 0.12, 0.65)
+			sb.border_color = Color(0.85, 0.70, 0.35)
+			sb.set_border_width_all(2)
+			sb.set_corner_radius_all(10)
+			cell.add_theme_stylebox_override("normal", sb)
+			cell.text = str(cells[i]) if i < cells.size() else "空"
+			grid.add_child(cell)
+		if total > 60:
+			var more := Label.new()
+			more.text = "…共 %d 格" % total
+			more.add_theme_font_size_override("font_size", 26)
+			grid.add_child(more)
+	var bp_box := _inventory_overlay.find_child("BackpackBox", true, false) as VBoxContainer
+	if bp_box:
+		for ch in bp_box.get_children(): ch.queue_free()
+		var bp_title := Label.new()
+		bp_title.text = "— 背包（空間最大生效）%s —" % InventoryManager.capacity_text(character)
+		bp_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bp_title.add_theme_font_size_override("font_size", 30)
+		bp_box.add_child(bp_title)
+		for bp in inv["backpacks"]:
+			var row := HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			bp_box.add_child(row)
+			var l := Label.new()
+			l.text = "%s 空間%d%s" % [InventoryManager.backpack_tier(str(bp.get("id", ""))).get("name", ""),
+				InventoryManager.backpack_capacity_of(bp),
+				"（生效中）" if bp == InventoryManager.active_backpack(character) else ""]
+			l.custom_minimum_size = Vector2(480, 0)
+			l.add_theme_font_size_override("font_size", 28)
+			row.add_child(l)
+			var dec := Button.new()
+			dec.text = "分解"
+			dec.custom_minimum_size = Vector2(130, 60)
+			dec.add_theme_font_size_override("font_size", 28)
+			dec.disabled = inv["backpacks"].size() <= 1
+			dec.pressed.connect(_decompose_backpack.bind(int(bp.get("uid", -1))))
+			row.add_child(dec)
+		for tier in InventoryManager.backpack_tiers():
+			if int(tier.get("price", 0)) <= 0: continue
+			var buy := Button.new()
+			buy.text = "購買【%s】空間%d・靈石%d" % [tier["name"], int(tier["capacity"]), int(tier["price"])]
+			buy.custom_minimum_size = Vector2(760, 64)
+			buy.add_theme_font_size_override("font_size", 28)
+			buy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			buy.pressed.connect(_buy_backpack.bind(str(tier["id"])))
+			bp_box.add_child(buy)
+		var cost := InventoryManager.upgrade_cost(character)
+		var up_btn := Button.new()
+		up_btn.text = "擴容升級 +%d格（靈石%d・%s×%d）%s" % [int(cost["slots"]), int(cost["spirit_stones"]),
+			cost["material"], int(cost["material_count"]), "・已達上限" if cost["maxed"] else ""]
+		up_btn.custom_minimum_size = Vector2(760, 64)
+		up_btn.add_theme_font_size_override("font_size", 28)
+		up_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		up_btn.disabled = bool(cost["maxed"])
+		up_btn.pressed.connect(_upgrade_backpack)
+		bp_box.add_child(up_btn)
+		var sort_btn := Button.new()
+		sort_btn.text = "整理背包（品質排序）"
+		sort_btn.custom_minimum_size = Vector2(760, 64)
+		sort_btn.add_theme_font_size_override("font_size", 28)
+		sort_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		sort_btn.pressed.connect(_sort_bag)
+		bp_box.add_child(sort_btn)
 	var pet_box := _inventory_overlay.find_child("PetBox", true, false) as VBoxContainer
 	if pet_box:
 		for ch in pet_box.get_children(): ch.queue_free()
@@ -1790,6 +1901,38 @@ func _equip_from_bag(uid: int) -> void:
 func _set_active_pet(idx: int) -> void:
 	if InventoryManager.set_active_pet(character, idx):
 		_show_toast("靈獸出戰：" + str(InventoryManager.active_pet(character).get("name", "")))
+	_save_now()
+	_refresh_inventory_overlay()
+
+func _buy_backpack(tier_id: String) -> void:
+	var r := InventoryManager.buy_backpack(character, tier_id)
+	_show_toast("購得【%s】！空間 %d" % [r.get("name", ""), int(r.get("capacity_after", 0))] if r.get("ok", false) else str(r.get("reason", "")))
+	_save_now()
+	_refresh_inventory_overlay()
+	_refresh_hud()
+
+func _upgrade_backpack() -> void:
+	var r := InventoryManager.upgrade_backpack(character)
+	_show_toast("背包擴容成功！空間 %d" % int(r.get("capacity", 0)) if r.get("ok", false) else str(r.get("reason", "")))
+	_save_now()
+	_refresh_inventory_overlay()
+	_refresh_hud()
+
+func _decompose_backpack(uid: int) -> void:
+	var r := InventoryManager.decompose_backpack(character, uid)
+	if r.get("ok", false):
+		var parts: Array = []
+		for k in r.get("gains", {}): parts.append("%s+%d" % [k, int(r["gains"][k])])
+		_show_toast("分解【%s】：%s" % [r.get("name", ""), "　".join(parts)])
+	else:
+		_show_toast(str(r.get("reason", "")))
+	_save_now()
+	_refresh_inventory_overlay()
+	_refresh_hud()
+
+func _sort_bag() -> void:
+	InventoryManager.sort_bag(character, "quality")
+	_show_toast("背包整理完成")
 	_save_now()
 	_refresh_inventory_overlay()
 

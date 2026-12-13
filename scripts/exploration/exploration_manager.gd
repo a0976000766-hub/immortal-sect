@@ -72,8 +72,10 @@ static func explore(c: Dictionary, rng: RandomNumberGenerator = null) -> Diction
 	ex["explorations"] = int(ex.get("explorations", 0)) + 1
 	ex["discoveries"] = int(ex.get("discoveries", 0)) + 1
 	var rewards := _apply_rewards(c, ev, int(z.get("danger", 1)))
+	var bp_drop := InventoryManager.roll_backpack_drop(c, int(z.get("danger", 1)), rng)
 	return {"ok": true, "zone": z, "event": ev, "event_name": str(ev.get("name", "")),
-		"resources": rewards["resources"], "materials": rewards["materials"], "cultivation": rewards["cultivation"]}
+		"resources": rewards["resources"], "materials": rewards["materials"], "cultivation": rewards["cultivation"],
+		"backpack": bp_drop}
 
 ## 世界BOSS：戰力 = 境界/資質/修為估算，勝得大量資源與輪迴材料，敗損失部分修為（不死亡）。
 static func boss_power(c: Dictionary) -> float:
@@ -95,8 +97,11 @@ static func challenge_boss(c: Dictionary, rng: RandomNumberGenerator = null) -> 
 		ex["boss_defeated"] = int(ex.get("boss_defeated", 0)) + 1
 		var rewards := _apply_rewards(c, {"resources": boss.get("reward_resources", {}),
 			"materials": boss.get("reward_materials", {}), "cultivation": int(boss.get("cultivation", 0))}, 1)
+		var bp_drop := InventoryManager.roll_backpack_drop(c, 5, rng,
+			float(GameTables.load_tables().get("backpack", {}).get("drop", {}).get("boss_chance", 0.25)))
 		return {"ok": true, "boss": true, "success": true, "event_name": "擊敗世界BOSS・%s" % boss.get("name", ""),
-			"chance": chance, "resources": rewards["resources"], "materials": rewards["materials"], "cultivation": rewards["cultivation"]}
+			"chance": chance, "resources": rewards["resources"], "materials": rewards["materials"], "cultivation": rewards["cultivation"],
+			"backpack": bp_drop}
 	var loss := int(float(c.get("cultivation", 0.0)) * 0.1)
 	c["cultivation"] = maxf(float(c.get("cultivation", 0.0)) - float(loss), 0.0)
 	return {"ok": true, "boss": true, "success": false, "event_name": "挑戰世界BOSS・%s失敗" % boss.get("name", ""),

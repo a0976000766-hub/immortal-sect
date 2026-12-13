@@ -92,8 +92,15 @@ static func _finish(c: Dictionary, battle: Dictionary, victory: bool, rng: Rando
 		if rng.randf() <= float(_cfg().get("drop_item_chance", 0.5)):
 			var items := InventoryManager.item_catalog()
 			var it: Dictionary = items[rng.randi_range(0, items.size() - 1)]
-			InventoryManager.add_item(c, str(it["id"]), 1)
-			rewards["items"][str(it["id"])] = 1
+			var added := InventoryManager.add_item(c, str(it["id"]), 1)
+			if int(added.get("added", 0)) > 0:
+				rewards["items"][str(it["id"])] = 1
+			else:
+				rewards["bag_full"] = true
+		var bp_chance := float(GameTables.load_tables().get("backpack", {}).get("drop", {}).get("boss_chance" if bool(m.get("boss", false)) else "combat_chance", 0.03))
+		var bp_drop := InventoryManager.roll_backpack_drop(c, 5 if bool(m.get("boss", false)) else 2, rng, bp_chance)
+		if not bp_drop.is_empty():
+			rewards["backpack"] = bp_drop
 		if bool(m.get("boss", false)):
 			var ex := ExplorationManager.ensure_fields(c)
 			ex["boss_defeated"] = int(ex.get("boss_defeated", 0)) + 1
