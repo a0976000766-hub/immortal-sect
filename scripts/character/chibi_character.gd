@@ -81,6 +81,9 @@ func build(c: Dictionary) -> void:
 	for child in get_children():
 		child.queue_free()
 	_eyes.clear()
+	_tail = null
+	_wing_l = null
+	_wing_r = null
 	var race: String = c.get("race", "human")
 	var gender: String = c.get("gender", "男")
 	var app: Dictionary = c.get("appearance", {})
@@ -175,6 +178,24 @@ func build(c: Dictionary) -> void:
 		_body.add_child(_tail)
 		_mesh(_tail, _cyl(0.045, 0.09, 0.55), hair, Vector3(0, 0.16, -0.20), Vector3.ONE, Vector3(-0.9, 0, 0))
 		_mesh(_tail, _sphere(0.11), hair.lightened(0.35), Vector3(0, 0.38, -0.42))
+		# Phase 5 血脈蛻變外觀：境界門檻越高，獸耳/尾巴/靈紋越明顯
+		var blood_stage := int(RaceTraitManager.bloodline_stage(c).get("appearance_stage", 0))
+		if blood_stage >= 1:
+			_mesh(head, _sphere(0.055), Color(0.45, 1.0, 0.65), Vector3(0, 0.20, 0.29), Vector3(1, 1.5, 0.4), Vector3.ZERO, "BloodlineMark")
+		if blood_stage >= 2:
+			for side in [-1.0, 1.0]:
+				var extra_tail := Node3D.new()
+				extra_tail.name = "BloodlineTailL" if side < 0 else "BloodlineTailR"
+				extra_tail.position = Vector3(0.18 * side, 0.40, -0.28)
+				extra_tail.rotation.y = 0.45 * side
+				_body.add_child(extra_tail)
+				_mesh(extra_tail, _cyl(0.04, 0.08, 0.58), hair.lightened(0.12), Vector3(0, 0.18, -0.20), Vector3.ONE, Vector3(-0.9, 0, 0))
+				_mesh(extra_tail, _sphere(0.12), Color(0.65, 1.0, 0.75), Vector3(0, 0.42, -0.43))
+		if blood_stage >= 3:
+			for side in [-1.0, 1.0]:
+				_mesh(head, _cone(0.07, 0.28), Color(0.90, 0.76, 0.35), Vector3(0.13 * side, 0.48, -0.02), Vector3.ONE, Vector3(0, 0, -0.22 * side), "BloodlineHornL" if side < 0 else "BloodlineHornR")
+		if blood_stage >= 4:
+			_mesh(_body, _sphere(0.16), Color(0.55, 1.0, 0.70), Vector3(0, 0.72, -0.34), Vector3(1, 1.35, 0.45), Vector3.ZERO, "BloodlineCore")
 	elif race == "demon":
 		for side in [-1.0, 1.0]:
 			_mesh(head, _cone(0.075, 0.34), Color(0.30, 0.22, 0.38), Vector3(0.22 * side, 0.34, -0.02), Vector3.ONE, Vector3(0, 0, -0.45 * side), "HornL" if side < 0 else "HornR")
@@ -189,6 +210,20 @@ func build(c: Dictionary) -> void:
 			else: _wing_r = wing
 		# 魔紋額印
 		_mesh(head, _sphere(0.04), Color(0.90, 0.25, 0.45), Vector3(0, 0.16, 0.29), Vector3(1, 1.4, 0.4), Vector3.ZERO, "DemonMark")
+
+	if race == "demon" and RaceTraitManager.is_demonized(c):
+		# 魔化：紫紅魔氣環、額印放大、翅膀張開
+		var demon_torus := TorusMesh.new()
+		demon_torus.inner_radius = 0.68
+		demon_torus.outer_radius = 0.82
+		demon_torus.rings = 40
+		demon_torus.ring_segments = 8
+		var demon_ring := _mesh(self, demon_torus, Color(0.85, 0.20, 0.95), Vector3(0, 0.10, 0), Vector3.ONE, Vector3.ZERO, "DemonAura")
+		var dm := demon_ring.material_override as StandardMaterial3D
+		dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		dm.albedo_color.a = 0.72
+		if _wing_l: _wing_l.scale = Vector3.ONE * 1.35
+		if _wing_r: _wing_r.scale = Vector3.ONE * 1.35
 
 	# 境界光環（預留：強度隨境界提升，凡人微光）
 	var realm_idx := int(c.get("realm_index", 0))
@@ -224,13 +259,13 @@ func build(c: Dictionary) -> void:
 	var label := Label3D.new()
 	label.name = "NameLabel"
 	label.text = "%s・%s" % [c.get("name", "無名"), c.get("realm", "凡人")]
-	label.font_size = 64
-	label.pixel_size = 0.004
+	label.font_size = 96
+	label.pixel_size = 0.0052
 	label.modulate = Color(1, 0.95, 0.80)
-	label.outline_size = 10
+	label.outline_size = 18
 	label.outline_modulate = Color(0.10, 0.12, 0.20)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(0, 1.95, 0)
+	label.position = Vector3(0, 2.08, 0)
 	add_child(label)
 
 func _process(delta: float) -> void:

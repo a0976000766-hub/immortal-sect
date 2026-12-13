@@ -30,6 +30,9 @@ var _sky_mat: ProceduralSkyMaterial
 var _env: Environment
 var _sun: DirectionalLight3D
 var _time_label: Label
+var _race_label: Label
+var _demonize_btn: Button
+var _was_demonized := false
 var _death_overlay: PanelContainer
 var _toast_timer := 0.0
 var _pending_offline: Dictionary = {}
@@ -71,8 +74,8 @@ func _cyl(top_r: float, bot_r: float, h: float, seg := 24) -> CylinderMesh:
 	c.radial_segments = seg
 	return c
 
-func _block(pos: Vector3, radius: float) -> void:
-	blockers.append({"pos": Vector2(pos.x, pos.z), "radius": radius})
+func _block(pos: Vector3, radius: float, height := 3.0) -> void:
+	blockers.append({"pos": Vector2(pos.x, pos.z), "radius": radius, "height": height})
 
 func _multimesh(mesh: Mesh, c: Color, transforms: Array) -> void:
 	if transforms.is_empty(): return
@@ -104,7 +107,7 @@ func _ready() -> void:
 	add_child(player)
 	player.build(character)
 	player.position = Vector3(0, 0.12, 4)
-	player.scale = Vector3.ONE * 1.3
+	player.scale = Vector3.ONE * 1.69  # Phase 5 細節：角色放大 1.3 倍（原 1.3）
 	camera = Camera3D.new()
 	camera.fov = 50.0
 	add_child(camera)
@@ -118,18 +121,18 @@ func _build_environment() -> void:
 	var mat := ProceduralSkyMaterial.new()
 	_sky_mat = mat
 	_env = e
-	mat.sky_top_color = Color(0.16, 0.42, 0.85)
-	mat.sky_horizon_color = Color(0.72, 0.86, 0.98)
+	mat.sky_top_color = Color(0.05, 0.38, 0.92)
+	mat.sky_horizon_color = Color(0.62, 0.84, 1.0)
 	mat.ground_bottom_color = Color(0.25, 0.42, 0.35)
-	mat.ground_horizon_color = Color(0.72, 0.86, 0.98)
+	mat.ground_horizon_color = Color(0.62, 0.84, 1.0)
 	sky.sky_material = mat
 	e.sky = sky
 	e.background_mode = Environment.BG_SKY
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(1, 0.97, 0.92)
+	e.ambient_light_color = Color(0.92, 0.97, 1.0)
 	e.ambient_light_energy = 0.6
 	e.fog_enabled = true
-	e.fog_light_color = Color(0.78, 0.88, 0.98)
+	e.fog_light_color = Color(0.68, 0.86, 1.0)
 	e.fog_density = 0.0025
 	env.environment = e
 	add_child(env)
@@ -140,7 +143,7 @@ func _build_environment() -> void:
 	add_child(sun)
 
 func _building(pos: Vector3, w: float, h: float, wall: Color, roof: Color, rot_y := 0.0) -> void:
-	_block(pos, w * 0.60)
+	_block(pos, w * 0.60, pos.y + h * 1.75)
 	var b := Node3D.new()
 	b.position = pos
 	b.rotation.y = rot_y
@@ -153,6 +156,19 @@ func _building(pos: Vector3, w: float, h: float, wall: Color, roof: Color, rot_y
 	var roof2 := PrismMesh.new()
 	roof2.size = Vector3(w * 0.8, h * 0.3, w * 0.6)
 	_add(b, roof2, roof.lightened(0.08), Vector3(0, h + h * 0.5, 0), Vector3.ONE)
+	# 屋頂瓦紋：前後坡分段橫帶 + 豎向瓦溝，避免大片純綠
+	for row in range(4):
+		var t := float(row) / 3.0
+		var band_w := lerpf(w * 1.18, w * 0.62, t)
+		var band_y := h + 0.10 + t * h * 0.48
+		var band_z := lerpf(w * 0.54, w * 0.20, t)
+		var band_c := roof.lightened(0.10) if row % 2 == 0 else roof.darkened(0.14)
+		for side in [-1.0, 1.0]:
+			_add(b, _box(Vector3(band_w, 0.075, 0.10)), band_c, Vector3(0, band_y, band_z * side), Vector3.ONE, Vector3(-0.62 * side, 0, 0))
+	for col in range(-4, 5):
+		var tile_c := roof.darkened(0.20) if col % 2 == 0 else roof.lightened(0.16)
+		for side in [-1.0, 1.0]:
+			_add(b, _box(Vector3(0.055, h * 0.52, 0.07)), tile_c, Vector3(float(col) * w * 0.115, h + h * 0.27, w * 0.36 * side), Vector3.ONE, Vector3(-0.62 * side, 0, 0))
 	# 台基 + 屋簷 + 脊飾
 	_add(b, _box(Vector3(w * 1.12, 0.35, w * 0.84)), Color(0.62, 0.60, 0.56), Vector3(0, 0.17, 0))
 	_add(b, _box(Vector3(w * 1.34, 0.16, w * 1.02)), roof.darkened(0.18), Vector3(0, h + 0.02, 0))
@@ -205,31 +221,31 @@ func _build_plaza() -> void:
 	_building(Vector3(16, 0, 3), 5.5, 3.2, Color(0.90, 0.84, 0.74), Color(0.10, 0.52, 0.44), -1.1)
 	# 山門牌坊（南）
 	for side in [-1.0, 1.0]:
-		_block(Vector3(3.4 * side, 0, 19.5), 0.55)
-		_add(self, _cyl(0.32, 0.38, 5.6), Color(0.72, 0.25, 0.22), Vector3(3.4 * side, 2.8, 19.5))
+		_block(Vector3(3.4 * side, 0, 23.0), 0.55, 6.8)
+		_add(self, _cyl(0.32, 0.38, 5.6), Color(0.72, 0.25, 0.22), Vector3(3.4 * side, 2.8, 23.0))
 	var gate_roof := PrismMesh.new()
 	gate_roof.size = Vector3(9.5, 1.3, 2.0)
-	_add(self, gate_roof, Color(0.10, 0.55, 0.42), Vector3(0, 6.1, 19.5), Vector3.ONE)
-	_add(self, _box(Vector3(7.6, 0.55, 0.35)), Color(0.45, 0.30, 0.18), Vector3(0, 5.1, 19.5))
+	_add(self, gate_roof, Color(0.10, 0.55, 0.42), Vector3(0, 6.1, 23.0), Vector3.ONE)
+	_add(self, _box(Vector3(7.6, 0.55, 0.35)), Color(0.45, 0.30, 0.18), Vector3(0, 5.1, 23.0))
 	# 燈籠柱 + 松樹 + 靈石
 	for i in range(8):
 		var a := TAU * i / 8.0 + 0.39
 		var p := Vector3(cos(a) * 14.5, 0, sin(a) * 14.5)
-		_block(p, 0.35)
+		_block(p, 0.35, 3.2)
 		_add(self, _cyl(0.09, 0.11, 2.6), Color(0.40, 0.28, 0.18), p + Vector3(0, 1.3, 0))
 		_add(self, _sphere(0.34), Color(1.0, 0.55, 0.30), p + Vector3(0, 2.75, 0), Vector3(1, 0.85, 1))
 	for i in range(14):
 		var a := TAU * i / 14.0 + 0.2
 		var r := 21.0 + (i % 3) * 3.0
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
-		_block(p, 0.65)
+		_block(p, 0.65, 4.6)
 		_add(self, _cyl(0.22, 0.34, 1.8), Color(0.42, 0.30, 0.20), p + Vector3(0, 0.9, 0))
 		_add(self, _sphere(1.5), Color(0.24, 0.58, 0.36), p + Vector3(0, 2.7, 0), Vector3(1.25, 0.72, 1.25))
 		_add(self, _sphere(1.0), Color(0.30, 0.66, 0.40), p + Vector3(0.5, 3.4, 0.2), Vector3(1.2, 0.7, 1.2))
 	for i in range(10):
 		var a := TAU * i / 10.0 + 0.7
 		var p := Vector3(cos(a) * 19.5, 0, sin(a) * 19.5)
-		_block(p, 0.55)
+		_block(p, 0.55, 2.0)
 		_add(self, _cyl(0.02, 0.42, 1.5, 6), Color(0.55, 0.85, 0.95), p + Vector3(0, 0.7, 0), Vector3.ONE, Vector3(0.12, a, 0.08))
 	# 遠山 + 雲
 	for i in range(9):
@@ -277,7 +293,7 @@ func _build_scenery() -> void:
 		var r := 20.0 + (i % 4) * 2.6
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
 		if absf(p.x) < 5.0 and p.z > 10.0: continue
-		_block(p, 0.6)
+		_block(p, 0.6, 4.4)
 		trunks.append(_xf(p + Vector3(0, 1.0, 0)))
 		for j in range(4):
 			var off := Vector3(rng.randf_range(-1.1, 1.1), 2.6 + j * 0.45, rng.randf_range(-1.1, 1.1))
@@ -339,7 +355,19 @@ func _build_hud() -> void:
 	_bar = ProgressBar.new()
 	_bar.min_value = 0
 	_bar.max_value = 100
-	_bar.custom_minimum_size = Vector2(580, 40)
+	_bar.custom_minimum_size = Vector2(580, 58)
+	var bar_bg := StyleBoxFlat.new()
+	bar_bg.bg_color = Color(0.03, 0.08, 0.14, 0.95)
+	bar_bg.border_color = Color(0.95, 0.78, 0.35)
+	bar_bg.set_border_width_all(3)
+	bar_bg.set_corner_radius_all(14)
+	_bar.add_theme_stylebox_override("background", bar_bg)
+	var bar_fill := StyleBoxFlat.new()
+	bar_fill.bg_color = Color(0.15, 0.95, 0.85)
+	bar_fill.border_color = Color(1.0, 0.92, 0.45)
+	bar_fill.set_border_width_all(2)
+	bar_fill.set_corner_radius_all(14)
+	_bar.add_theme_stylebox_override("fill", bar_fill)
 	_bar.show_percentage = false
 	vbox.add_child(_bar)
 	_bar_label = Label.new()
@@ -350,6 +378,10 @@ func _build_hud() -> void:
 	_time_label.add_theme_font_size_override("font_size", 28)
 	_time_label.add_theme_color_override("font_color", Color(0.85, 0.93, 1.0))
 	vbox.add_child(_time_label)
+	_race_label = Label.new()
+	_race_label.add_theme_font_size_override("font_size", 28)
+	_race_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
+	vbox.add_child(_race_label)
 	# 訊息區：面板下方置中，獨立分區
 	_toast = Label.new()
 	_toast.add_theme_font_size_override("font_size", 34)
@@ -360,8 +392,8 @@ func _build_hud() -> void:
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_toast.offset_left = -420
 	_toast.offset_right = 420
-	_toast.offset_top = 395
-	_toast.offset_bottom = 475
+	_toast.offset_top = 455
+	_toast.offset_bottom = 535
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layer.add_child(_toast)
@@ -381,6 +413,15 @@ func _build_hud() -> void:
 	_break_btn.position = Vector2(-288, -120)
 	_break_btn.pressed.connect(_try_breakthrough)
 	layer.add_child(_break_btn)
+	_demonize_btn = Button.new()
+	_demonize_btn.text = "魔化"
+	_demonize_btn.custom_minimum_size = Vector2(260, 92)
+	_demonize_btn.add_theme_font_size_override("font_size", 36)
+	_demonize_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_demonize_btn.position = Vector2(-288, -336)
+	_demonize_btn.visible = character.get("race", "") == "demon"
+	_demonize_btn.pressed.connect(_activate_demonization)
+	layer.add_child(_demonize_btn)
 	var hint := Label.new()
 	hint.text = "搖桿移動・右半螢幕拖曳旋轉視角・雙指縮放"
 	hint.add_theme_font_size_override("font_size", 24)
@@ -460,9 +501,9 @@ func _apply_day_night() -> void:
 	# 關鍵幀：0夜 6黎明 12正午 18黃昏 24夜
 	var keys := [
 		[0.0, Color(0.02, 0.05, 0.16), Color(0.10, 0.16, 0.32), 0.12],
-		[6.0, Color(0.35, 0.45, 0.75), Color(0.98, 0.72, 0.50), 0.45],
-		[12.0, Color(0.16, 0.42, 0.85), Color(0.72, 0.86, 0.98), 0.75],
-		[18.0, Color(0.25, 0.30, 0.62), Color(0.98, 0.60, 0.42), 0.45],
+		[6.0, Color(0.18, 0.42, 0.82), Color(0.78, 0.84, 0.98), 0.50],
+		[12.0, Color(0.05, 0.38, 0.92), Color(0.62, 0.84, 1.0), 0.78],
+		[18.0, Color(0.16, 0.32, 0.72), Color(0.82, 0.72, 0.82), 0.48],
 		[24.0, Color(0.02, 0.05, 0.16), Color(0.10, 0.16, 0.32), 0.12],
 	]
 	for i in range(keys.size() - 1):
@@ -579,6 +620,13 @@ func _refresh_hud() -> void:
 	_bar_label.text = "修為 %d / %d（效率 %.2f%s）" % [int(character.get("cultivation", 0)), int(CultivationManager.required(character)), CultivationManager.efficiency(character), "・打坐中" if meditating else ""]
 	if _time_label:
 		_time_label.text = "%s\n%s" % [CalendarManager.format(character), LifespanManager.format(character)]
+	if _race_label:
+		_race_label.text = RaceTraitManager.status_text(character)
+	if _demonize_btn:
+		_demonize_btn.visible = character.get("race", "") == "demon"
+		var cd := float(character.get("race_state", {}).get("demonize_cooldown", 0.0))
+		_demonize_btn.disabled = RaceTraitManager.is_demonized(character) or cd > 0.0 or DeathManager.is_dead(character)
+		_demonize_btn.text = "魔化中" if RaceTraitManager.is_demonized(character) else ("魔化冷卻 %d" % ceili(cd) if cd > 0.0 else "魔化")
 	_break_btn.disabled = not CultivationManager.can_breakthrough(character) or DeathManager.is_dead(character)
 	_meditate_btn.text = "停止打坐" if meditating else "打坐修煉"
 
@@ -604,6 +652,17 @@ func _try_breakthrough() -> void:
 	_save_now()
 	_refresh_hud()
 
+func _activate_demonization() -> void:
+	var r := RaceTraitManager.activate_demonization(character)
+	if r.get("ok", false):
+		_was_demonized = true
+		player.build(character)
+		_show_toast("魔化啟動！修煉大幅提升，結束後將受心魔反噬")
+	else:
+		_show_toast(str(r.get("reason", "無法魔化")))
+	_save_now()
+	_refresh_hud()
+
 func _save_now() -> void:
 	GameState.current_character = character
 	SaveManager.save_character(GameState.current_slot, character)
@@ -614,6 +673,11 @@ func _process(delta: float) -> void:
 		_update_camera(delta)
 		return
 	apply_move(input_direction(), delta)
+	var race_event := RaceTraitManager.tick(character, delta)
+	if bool(race_event.get("backlash", false)):
+		_was_demonized = false
+		player.build(character)
+		_show_toast("心魔反噬！修為損失 %d，修煉暫時下降" % int(race_event.get("cultivation_loss", 0)))
 	CultivationManager.gain(character, delta, meditating)
 	var adv := GameTimeManager.advance_real_seconds(character, delta)
 	if bool(adv.get("died", false)):
@@ -640,12 +704,17 @@ func _update_camera(delta: float) -> void:
 	var aspect := vp.x / maxf(vp.y, 1.0)
 	var mult := 1.0
 	if aspect < 1.0:
-		mult = clampf(1.22 / aspect, 1.9, 2.65)
+		mult = clampf(1.08 / aspect, 1.65, 2.3)
 		camera.fov = 62.0
 	else:
 		camera.fov = 50.0
 	var dist := 12.4 * mult * cam_dist_mult
 	var offset := Vector3(sin(cam_yaw) * cos(cam_pitch), sin(cam_pitch), cos(cam_yaw) * cos(cam_pitch)) * dist
 	var target := player.position + offset
+	# 相機碰撞：目標落入建築/樹木阻擋圈且低於屋頂時抬高，避免穿屋頂
+	for b in blockers:
+		var bp: Vector2 = b["pos"]
+		if Vector2(target.x, target.z).distance_to(bp) < float(b["radius"]) + 0.9:
+			target.y = maxf(target.y, float(b.get("height", 3.0)) + 1.0)
 	camera.position = camera.position.lerp(target, minf(1.0, delta * 6.0)) if delta < 1.0 else target
 	camera.look_at(player.position + Vector3(0, 1.0, 0), Vector3.UP)

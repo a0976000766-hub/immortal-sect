@@ -1,7 +1,7 @@
 class_name SectJoystick
 extends Control
 ## 虛擬搖桿：mouse_filter=IGNORE + _input 接收觸控（Control 預設 STOP 會吃掉觸控）
-## 長壓中心 0.5 秒進入移動模式（金色），拖曳以手指位移移動位置，放開存檔。
+## 長壓中心靜止 0.9 秒進入移動模式（金色），拖曳以手指位移移動位置，放開存檔。
 
 const RADIUS := 130.0
 const KNOB := 56.0
@@ -16,6 +16,11 @@ var _touch_id := -1
 var _press_time := 0.0
 var _press_pos := Vector2.ZERO
 var _moved := 0.0
+var _still_time := 0.0
+const LONG_PRESS_SECONDS := 0.9
+const LONG_PRESS_MAX_MOVE := 28.0
+const LONG_PRESS_MAX_VECTOR := 0.18
+const LONG_PRESS_CENTER_RADIUS := 70.0
 var _knob_offset := Vector2.ZERO
 
 func _ready() -> void:
@@ -47,7 +52,11 @@ func _save_position() -> void:
 func _process(delta: float) -> void:
 	if _touch_id != -1 and not move_mode:
 		_press_time += delta
-		if _press_time >= 0.5 and _moved < 110.0 and vector.length() < 0.35:
+		if _moved <= LONG_PRESS_MAX_MOVE and vector.length() <= LONG_PRESS_MAX_VECTOR and _press_pos.distance_to(center()) <= LONG_PRESS_CENTER_RADIUS:
+			_still_time += delta
+		else:
+			_still_time = 0.0
+		if _still_time >= LONG_PRESS_SECONDS:
 			move_mode = true
 			vector = Vector2.ZERO
 			_knob_offset = Vector2.ZERO
@@ -61,6 +70,7 @@ func _input(event: InputEvent) -> void:
 			_press_time = 0.0
 			_press_pos = t.position
 			_moved = 0.0
+			_still_time = 0.0
 			_update_vector(t.position)
 		elif not t.pressed and t.index == _touch_id:
 			_release()
@@ -83,6 +93,7 @@ func _input(event: InputEvent) -> void:
 				_press_time = 0.0
 				_press_pos = mb.position
 				_moved = 0.0
+				_still_time = 0.0
 				_update_vector(mb.position)
 			elif not mb.pressed and _touch_id == 999:
 				_release()
@@ -109,6 +120,7 @@ func _release() -> void:
 	if move_mode:
 		_save_position()
 	_touch_id = -1
+	_still_time = 0.0
 	move_mode = false
 	vector = Vector2.ZERO
 	_knob_offset = Vector2.ZERO

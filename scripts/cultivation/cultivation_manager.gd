@@ -9,6 +9,7 @@ static func _cfg() -> Dictionary:
 static func ensure_fields(c: Dictionary) -> Dictionary:
 	if not c.has("realm_index"): c["realm_index"] = 0
 	if not c.has("cultivation"): c["cultivation"] = 0.0
+	RaceTraitManager.ensure_fields(c)
 	var realms: Array = GameTables.load_tables().get("realms", [])
 	var idx := clampi(int(c["realm_index"]), 0, maxi(realms.size() - 1, 0))
 	c["realm_index"] = idx
@@ -40,7 +41,7 @@ static func race_multiplier(c: Dictionary) -> float:
 	return float(arr[idx])
 
 static func efficiency(c: Dictionary) -> float:
-	return race_multiplier(c) * spirit_root_multiplier(c) * aptitude_multiplier(c)
+	return race_multiplier(c) * spirit_root_multiplier(c) * aptitude_multiplier(c) * RaceTraitManager.efficiency_multiplier(c)
 
 static func rate_per_second(c: Dictionary, meditating: bool = false) -> float:
 	if is_max_realm(c): return 0.0

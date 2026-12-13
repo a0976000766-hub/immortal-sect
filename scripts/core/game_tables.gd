@@ -30,3 +30,6 @@ static func tribulation_strength(realm_name: String, race: String, aptitude_mult
 	var base := float(t.get("tribulation_base", {}).get(realm_name, 0))
 	var race_mult := float(t.get("race_tribulation_multiplier", {}).get(race, 1.0))
 	return base * race_mult * aptitude_mult * destiny_mult
+
+static func race_tribulation_multiplier(race: String) -> float:
+	return float(load_tables().get("race_tribulation_multiplier", {}).get(race, 1.0))

@@ -63,6 +63,7 @@ static func generate(rng: RandomNumberGenerator = null, race: String = "", facti
 		"death_records": [],
 		"reincarnation_ready": false,
 		"reincarnations": 0,
+		"race_state": {"demonized_remaining": 0.0, "demonize_cooldown": 0.0, "backlash_remaining": 0.0},
 	}
 
 static func validate(c: Dictionary) -> bool:

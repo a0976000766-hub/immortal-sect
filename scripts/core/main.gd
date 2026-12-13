@@ -5,8 +5,9 @@ var screen: VBoxContainer
 var pending: Dictionary = {}
 var pending_race := ""
 var pending_faction := ""
-const VERSION := "v0.5.1"
+const VERSION := "v0.6.0"
 var _showcase_char: ChibiCharacter
+var _showcase_time := 0.0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -53,6 +54,7 @@ func _button_style(bg: Color, border: Color) -> StyleBoxFlat:
 
 func _clear() -> void:
 	_showcase_char = null
+	_showcase_time = 0.0
 	for c in screen.get_children():
 		c.queue_free()
 
@@ -165,7 +167,9 @@ func _showcase(c: Dictionary, height: float = 340.0) -> void:
 
 func _process(delta: float) -> void:
 	if is_instance_valid(_showcase_char):
-		_showcase_char.rotation.y += delta * 0.7
+		_showcase_time += delta
+		# 面向鏡頭左右微擺，不再長時間背對玩家
+		_showcase_char.rotation.y = sin(_showcase_time * 0.8) * 0.38
 
 func show_menu() -> void:
 	_clear()

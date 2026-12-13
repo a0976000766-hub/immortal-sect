@@ -167,5 +167,97 @@
     "萬年靈芝": {
       "years": 500
     }
+  },
+  "race_traits": {
+    "human": {
+      "late_realm_bonus": [
+        1,
+        1,
+        1.05,
+        1.1,
+        1.18,
+        1.25,
+        1.32,
+        1.4,
+        1.5
+      ],
+      "description": "中後期悟道加速"
+    },
+    "demon_beast": {
+      "bloodline_stages": [
+        {
+          "min_realm": 0,
+          "name": "幼獸血脈",
+          "efficiency_multiplier": 1.0,
+          "appearance_stage": 0
+        },
+        {
+          "min_realm": 2,
+          "name": "覺醒血脈",
+          "efficiency_multiplier": 1.08,
+          "appearance_stage": 1
+        },
+        {
+          "min_realm": 4,
+          "name": "王族血脈",
+          "efficiency_multiplier": 1.16,
+          "appearance_stage": 2
+        },
+        {
+          "min_realm": 6,
+          "name": "神獸血脈",
+          "efficiency_multiplier": 1.25,
+          "appearance_stage": 3
+        },
+        {
+          "min_realm": 8,
+          "name": "太古血脈",
+          "efficiency_multiplier": 1.35,
+          "appearance_stage": 4
+        }
+      ]
+    },
+    "demon": {
+      "demonization": {
+        "duration_seconds": 30,
+        "cooldown_seconds": 90,
+        "efficiency_multiplier": 1.8,
+        "backlash_cultivation_loss_fraction": 0.05,
+        "backlash_debuff_seconds": 20,
+        "backlash_efficiency_multiplier": 0.7
+      }
+    },
+    "talent_effects": {
+      "劍心通明": {
+        "efficiency_multiplier": 1.05
+      },
+      "丹道奇才": {
+        "efficiency_multiplier": 1.03
+      },
+      "陣法天賦": {
+        "efficiency_multiplier": 1.03
+      },
+      "煉體奇才": {
+        "efficiency_multiplier": 1.04
+      },
+      "神識強大": {
+        "efficiency_multiplier": 1.06
+      },
+      "福緣深厚": {
+        "efficiency_multiplier": 1.02
+      },
+      "血脈覺醒": {
+        "efficiency_multiplier": 1.08
+      },
+      "心魔抗性": {
+        "efficiency_multiplier": 1.04
+      },
+      "悟性超群": {
+        "efficiency_multiplier": 1.1
+      },
+      "親和靈獸": {
+        "efficiency_multiplier": 1.03
+      }
+    }
   }
 }
