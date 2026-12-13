@@ -133,11 +133,11 @@ func _build_plaza() -> void:
 	_building(Vector3(16, 0, 3), 5.5, 3.2, Color(0.90, 0.84, 0.74), Color(0.62, 0.42, 0.26), -1.1)
 	# 山門牌坊（南）
 	for side in [-1.0, 1.0]:
-		_add(self, _cyl(0.32, 0.38, 5.6), Color(0.72, 0.25, 0.22), Vector3(3.4 * side, 2.8, 15.5))
+		_add(self, _cyl(0.32, 0.38, 5.6), Color(0.72, 0.25, 0.22), Vector3(3.4 * side, 2.8, 19.5))
 	var gate_roof := PrismMesh.new()
 	gate_roof.size = Vector3(9.5, 1.3, 2.0)
-	_add(self, gate_roof, Color(0.25, 0.42, 0.62), Vector3(0, 6.1, 15.5), Vector3.ONE)
-	_add(self, _box(Vector3(7.6, 0.55, 0.35)), Color(0.45, 0.30, 0.18), Vector3(0, 5.1, 15.5))
+	_add(self, gate_roof, Color(0.25, 0.42, 0.62), Vector3(0, 6.1, 19.5), Vector3.ONE)
+	_add(self, _box(Vector3(7.6, 0.55, 0.35)), Color(0.45, 0.30, 0.18), Vector3(0, 5.1, 19.5))
 	# 燈籠柱 + 松樹 + 靈石
 	for i in range(8):
 		var a := TAU * i / 8.0 + 0.39
