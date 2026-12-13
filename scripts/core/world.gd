@@ -45,6 +45,12 @@ var _trib_fx: Node3D
 var _trib_kinds: Array = []
 var _trib_tier: Dictionary = {}
 var _trib_lightning: Dictionary = {}
+var _trib_announce: PanelContainer
+var _trib_announcing := false
+var _sect_overlay: PanelContainer
+var _explore_overlay: PanelContainer
+var _sect_nodes := {}
+var _resource_label: Label
 
 static func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -107,6 +113,8 @@ func _ready() -> void:
 	if character.is_empty():
 		character = CharacterData.generate()
 	GameTimeManager.ensure_fields(character)
+	SectManager.ensure_fields(character)
+	ExplorationManager.ensure_fields(character)
 	var offline := GameTimeManager.settle_offline(character)
 	_pending_offline = offline
 	_build_environment()
@@ -121,6 +129,7 @@ func _ready() -> void:
 	camera.fov = 50.0
 	add_child(camera)
 	_update_camera(1.0)
+	_spawn_sect_buildings()
 	_build_hud()
 
 func _build_environment() -> void:
@@ -391,6 +400,10 @@ func _build_hud() -> void:
 	_race_label.add_theme_font_size_override("font_size", 28)
 	_race_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
 	vbox.add_child(_race_label)
+	_resource_label = Label.new()
+	_resource_label.add_theme_font_size_override("font_size", 28)
+	_resource_label.add_theme_color_override("font_color", Color(0.65, 1.0, 0.80))
+	vbox.add_child(_resource_label)
 	# 訊息區：面板下方置中，獨立分區
 	_toast = Label.new()
 	_toast.add_theme_font_size_override("font_size", 34)
@@ -448,10 +461,33 @@ func _build_hud() -> void:
 		_save_now()
 		get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	layer.add_child(back)
+	var sect_btn := Button.new()
+	sect_btn.text = "宗門建設"
+	sect_btn.custom_minimum_size = Vector2(240, 80)
+	sect_btn.add_theme_font_size_override("font_size", 32)
+	sect_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	sect_btn.position = Vector2(24, -452)
+	sect_btn.pressed.connect(func() -> void:
+		_refresh_sect_overlay()
+		_sect_overlay.visible = true)
+	layer.add_child(sect_btn)
+	var explore_btn := Button.new()
+	explore_btn.text = "外出探索"
+	explore_btn.custom_minimum_size = Vector2(240, 80)
+	explore_btn.add_theme_font_size_override("font_size", 32)
+	explore_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	explore_btn.position = Vector2(24, -544)
+	explore_btn.pressed.connect(func() -> void:
+		_refresh_explore_overlay()
+		_explore_overlay.visible = true)
+	layer.add_child(explore_btn)
 	joystick = SectJoystick.new()
 	layer.add_child(joystick)
 	_build_death_overlay(layer)
 	_build_trib_overlay(layer)
+	_build_trib_announcement(layer)
+	_build_sect_overlay(layer)
+	_build_explore_overlay(layer)
 	_refresh_hud()
 	_apply_day_night()
 	if float(_pending_offline.get("offline_real_seconds", 0)) >= 60.0:
@@ -727,6 +763,8 @@ func _refresh_hud() -> void:
 		_time_label.text = "%s\n%s" % [CalendarManager.format(character), LifespanManager.format(character)]
 	if _race_label:
 		_race_label.text = RaceTraitManager.status_text(character)
+	if _resource_label:
+		_resource_label.text = SectManager.resources_text(character)
 	if _demonize_btn:
 		_demonize_btn.visible = character.get("race", "") == "demon"
 		var cd := float(character.get("race_state", {}).get("demonize_cooldown", 0.0))
@@ -813,12 +851,12 @@ func _start_tribulation() -> void:
 	meditating = true
 	player.set_meditating(true)
 	_trib_wave = 0
-	_trib_timer = 0.4
+	_trib_timer = float(GameTables.load_tables().get("tribulation", {}).get("announcement", {}).get("duration_seconds", 3.5))
 	_trib_tier = TribulationManager.pending_tier(character)
 	_trib_lightning = TribulationManager.pending_lightning(character)
 	_trib_waves_total = int(_trib_tier.get("bolts", 27))
 	_trib_kinds = TribulationManager.kinds(character)
-	_show_toast("%s降臨！共 %d 道%s・%s" % [_trib_tier.get("name", "天劫"), _trib_waves_total, _trib_lightning.get("name", "凡雷"), "、".join(_trib_kinds)])
+	_show_trib_announcement()
 	_refresh_hud()
 
 func _spawn_trib_wave() -> void:
@@ -877,6 +915,9 @@ func _spawn_bolt(base: Vector3, bolt_c: Color, rng: RandomNumberGenerator, bolt_
 
 func _finish_tribulation() -> void:
 	_trib_active = false
+	_trib_announcing = false
+	if _trib_announce: _trib_announce.visible = false
+	if player: player.set_name_visible(true)
 	if _trib_fx: _trib_fx.queue_free(); _trib_fx = null
 	meditating = false
 	player.set_meditating(false)
@@ -891,6 +932,274 @@ func _finish_tribulation() -> void:
 		_show_death()
 	_save_now()
 	_refresh_hud()
+
+## 雷劫公告：雷劫出現前天空天幕卷軸橫幅 + 烏雲聚集前奏，停留數秒後才落雷。
+func _build_trib_announcement(layer: CanvasLayer) -> void:
+	_trib_announce = PanelContainer.new()
+	_trib_announce.name = "TribAnnouncement"
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.04, 0.12, 0.88)
+	st.border_color = Color(0.95, 0.78, 0.35)
+	st.set_border_width_all(4)
+	st.set_corner_radius_all(24)
+	_trib_announce.add_theme_stylebox_override("panel", st)
+	_trib_announce.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_trib_announce.offset_left = -520
+	_trib_announce.offset_right = 520
+	_trib_announce.offset_top = 90
+	_trib_announce.offset_bottom = 430
+	_trib_announce.visible = false
+	_trib_announce.z_index = 120
+	layer.add_child(_trib_announce)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	_trib_announce.add_child(vbox)
+	var title := Label.new()
+	title.name = "AnnounceTitle"
+	title.text = "雷 劫 公 告"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 84)
+	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.40))
+	vbox.add_child(title)
+	var body := Label.new()
+	body.name = "AnnounceBody"
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override("font_size", 40)
+	body.add_theme_color_override("font_color", Color(0.97, 0.95, 0.90))
+	vbox.add_child(body)
+
+func announcement_text() -> String:
+	return "%s・%s\n渡劫者 %s（%s・%s）將突破%s\n共 %d 道雷劫：%s\n天道示警，烏雲聚集……" % [
+		_trib_tier.get("name", "天劫"), _trib_lightning.get("name", "凡雷"),
+		character.get("name", ""), character.get("race_name", ""), character.get("realm", ""),
+		TribulationManager.next_realm(character), _trib_waves_total, "、".join(_trib_kinds)]
+
+func _show_trib_announcement() -> void:
+	_trib_announcing = true
+	var body := _trib_announce.find_child("AnnounceBody", true, false) as Label
+	if body: body.text = announcement_text()
+	_trib_announce.visible = true
+	if player: player.set_name_visible(false)
+	if _toast: _toast.text = ""
+	_spawn_gathering_clouds()
+
+## 烏雲聚集前奏：公告期間雷雲先在天空聚集（尚無雷電）。
+func _spawn_gathering_clouds() -> void:
+	if _trib_fx: _trib_fx.queue_free()
+	_trib_fx = Node3D.new()
+	_trib_fx.name = "TribulationClouds"
+	add_child(_trib_fx)
+	var base := player.position
+	var cloud_count := int(_trib_tier.get("cloud_count", 7))
+	var cloud_radius := float(_trib_tier.get("cloud_radius", 2.6))
+	var cc: Array = _trib_tier.get("cloud_color", [0.16, 0.17, 0.24])
+	var cloud_c := Color(float(cc[0]), float(cc[1]), float(cc[2]))
+	for i in range(cloud_count):
+		var a := TAU * i / float(cloud_count)
+		var rr := cloud_radius * (0.45 + 0.55 * float(i % 3) / 2.0)
+		_add(_trib_fx, _sphere(1.6 + cloud_radius * 0.12), cloud_c, base + Vector3(cos(a) * rr, 13.0 + (i % 3) * 0.5, sin(a) * rr), Vector3(1.4, 0.42, 1.1))
+	_add(_trib_fx, _sphere(2.1 + cloud_radius * 0.25), cloud_c.darkened(0.35), base + Vector3(0, 13.6, 0), Vector3(1.5, 0.45, 1.2))
+
+## Phase 8 宗門建築實體：依存檔佈局生成，建造/升級/旋轉/拆除即時更新。
+func _spawn_sect_buildings() -> void:
+	for bid in _sect_nodes:
+		(_sect_nodes[bid] as Node).queue_free()
+	_sect_nodes.clear()
+	for b in SectManager.ensure_fields(character)["buildings"]:
+		var cfg := SectManager.building_cfg(str(b["type"]))
+		var node := Node3D.new()
+		node.name = "SectBuilding_%d" % int(b["id"])
+		node.position = Vector3(float(b["x"]), 0, float(b["z"]))
+		node.rotation.y = float(b.get("rot", 0.0))
+		add_child(node)
+		var lv := int(b["level"])
+		var w := 3.2 + float(lv) * 0.35
+		var h := 2.0 + float(lv) * 0.4
+		_add(node, _box(Vector3(w, h, w * 0.75)), Color(0.94, 0.90, 0.82), Vector3(0, h * 0.5, 0))
+		var roof := PrismMesh.new()
+		roof.size = Vector3(w * 1.25, h * 0.45, w * 0.95)
+		var cc: Array = cfg.get("color", [0.12, 0.55, 0.42])
+		_add(node, roof, Color(float(cc[0]), float(cc[1]), float(cc[2])), Vector3(0, h + h * 0.22, 0))
+		_add(node, _box(Vector3(w * 0.5, 0.5, 0.12)), Color(0.90, 0.74, 0.40), Vector3(0, h * 0.82, w * 0.40))
+		var label := Label3D.new()
+		label.text = "%s Lv.%d" % [b["name"], lv]
+		label.font_size = 96
+		label.pixel_size = 0.008
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.modulate = Color(1, 0.95, 0.80)
+		label.outline_size = 14
+		label.position = Vector3(0, h + 1.5, 0)
+		node.add_child(label)
+		_sect_nodes[int(b["id"])] = node
+
+func _panel_overlay(layer: CanvasLayer, title_text: String) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _hud_panel_style(0.97))
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -470
+	panel.offset_right = 470
+	panel.offset_top = -620
+	panel.offset_bottom = 620
+	panel.visible = false
+	panel.z_index = 110
+	layer.add_child(panel)
+	var scroll := ScrollContainer.new()
+	panel.add_child(scroll)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(vbox)
+	var title := Label.new()
+	title.text = title_text
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 52)
+	title.add_theme_color_override("font_color", Color(0.98, 0.86, 0.52))
+	vbox.add_child(title)
+	var close := Button.new()
+	close.text = "關閉"
+	close.custom_minimum_size = Vector2(300, 68)
+	close.add_theme_font_size_override("font_size", 30)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close.pressed.connect(func() -> void: panel.visible = false)
+	vbox.add_child(close)
+	return vbox
+
+func _build_sect_overlay(layer: CanvasLayer) -> void:
+	var vbox := _panel_overlay(layer, "宗門建設")
+	_sect_overlay = vbox.get_parent().get_parent() as PanelContainer
+	var info := Label.new()
+	info.name = "SectInfo"
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.add_theme_font_size_override("font_size", 30)
+	info.add_theme_color_override("font_color", Color(0.65, 1.0, 0.80))
+	vbox.add_child(info)
+	for cfg in SectManager.catalog():
+		var type_id := str(cfg["id"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		vbox.add_child(row)
+		var label := Label.new()
+		label.name = "SectLabel_" + type_id
+		label.custom_minimum_size = Vector2(330, 0)
+		label.add_theme_font_size_override("font_size", 27)
+		label.add_theme_color_override("font_color", Color(0.97, 0.95, 0.90))
+		row.add_child(label)
+		for action in [["建造", "build"], ["升級", "upgrade"], ["旋轉", "rotate"], ["拆除", "demolish"]]:
+			var btn := Button.new()
+			btn.text = action[0]
+			btn.custom_minimum_size = Vector2(118, 60)
+			btn.add_theme_font_size_override("font_size", 26)
+			btn.pressed.connect(_sect_action.bind(action[1], type_id))
+			row.add_child(btn)
+
+func _refresh_sect_overlay() -> void:
+	if _sect_overlay == null: return
+	var info := _sect_overlay.find_child("SectInfo", true, false) as Label
+	if info: info.text = SectManager.resources_text(character) + "\n建築自動生產資源（依遊戲時間）"
+	for cfg in SectManager.catalog():
+		var type_id := str(cfg["id"])
+		var label := _sect_overlay.find_child("SectLabel_" + type_id, true, false) as Label
+		if label:
+			var latest := SectManager.latest_of(character, type_id)
+			label.text = "%s ×%d%s\n建造 %d 靈石・產%s" % [cfg["name"], SectManager.count_of(character, type_id),
+				" Lv.%d" % int(latest["level"]) if not latest.is_empty() else "",
+				int(SectManager.cost_for(type_id, 1).get("靈石", 0)), cfg.get("production_resource", "")]
+
+func _sect_action(action: String, type_id: String) -> void:
+	var r := {}
+	if action == "build":
+		r = SectManager.build(character, type_id)
+		if r.get("ok", false): _show_toast("建造%s完成" % r["building"]["name"])
+	else:
+		var latest := SectManager.latest_of(character, type_id)
+		if latest.is_empty():
+			_show_toast("尚未建造此建築")
+			return
+		var bid := int(latest["id"])
+		if action == "upgrade": r = SectManager.upgrade(character, bid)
+		elif action == "rotate": r = SectManager.rotate_building(character, bid)
+		elif action == "demolish": r = SectManager.demolish(character, bid)
+		if r.get("ok", false):
+			_show_toast({"upgrade": "升級完成", "rotate": "已旋轉建築", "demolish": "已拆除，返還部分資源"}[action])
+	if not r.get("ok", false) and r.has("reason"):
+		_show_toast(str(r["reason"]))
+	_spawn_sect_buildings()
+	_save_now()
+	_refresh_sect_overlay()
+	_refresh_hud()
+
+func _build_explore_overlay(layer: CanvasLayer) -> void:
+	var vbox := _panel_overlay(layer, "外出探索")
+	_explore_overlay = vbox.get_parent().get_parent() as PanelContainer
+	var info := Label.new()
+	info.name = "ExploreInfo"
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_theme_font_size_override("font_size", 30)
+	info.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0))
+	vbox.add_child(info)
+	for z in ExplorationManager.zones():
+		var btn := Button.new()
+		btn.name = "Zone_" + str(z["id"])
+		btn.text = "前往" + str(z["name"])
+		btn.custom_minimum_size = Vector2(560, 72)
+		btn.add_theme_font_size_override("font_size", 30)
+		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		btn.pressed.connect(_travel_zone.bind(str(z["id"])))
+		vbox.add_child(btn)
+	var go := Button.new()
+	go.name = "ExploreBtn"
+	go.text = "開始探索"
+	go.custom_minimum_size = Vector2(560, 84)
+	go.add_theme_font_size_override("font_size", 34)
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.pressed.connect(_do_explore)
+	vbox.add_child(go)
+	var result := Label.new()
+	result.name = "ExploreResult"
+	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	result.add_theme_font_size_override("font_size", 30)
+	result.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50))
+	vbox.add_child(result)
+
+func _refresh_explore_overlay() -> void:
+	if _explore_overlay == null: return
+	var ex := ExplorationManager.ensure_fields(character)
+	var z := ExplorationManager.zone_by_id(str(ex.get("zone", "wild")))
+	var info := _explore_overlay.find_child("ExploreInfo", true, false) as Label
+	if info:
+		info.text = "目前區域：%s\n探索 %d 次・擊敗世界BOSS %d 次\n%s\n材料：忘川水 %d・彼岸花 %d・輪迴碎片 %d" % [
+			z.get("name", ""), int(ex.get("explorations", 0)), int(ex.get("boss_defeated", 0)),
+			SectManager.resources_text(character),
+			ReincarnationManager.material_count(character, "忘川水"),
+			ReincarnationManager.material_count(character, "彼岸花"),
+			ReincarnationManager.material_count(character, "輪迴碎片")]
+
+func _travel_zone(zone_id: String) -> void:
+	var r := ExplorationManager.travel(character, zone_id)
+	_show_toast("已前往%s" % r["zone"]["name"] if r.get("ok", false) else str(r.get("reason", "")))
+	_save_now()
+	_refresh_explore_overlay()
+
+func _do_explore() -> void:
+	var r := ExplorationManager.explore(character)
+	var result := _explore_overlay.find_child("ExploreResult", true, false) as Label
+	if not r.get("ok", false):
+		if result: result.text = str(r.get("reason", "探索失敗"))
+		return
+	var lines: Array = [str(r["event_name"])]
+	if int(r.get("cultivation", 0)) > 0: lines.append("修為 +%d" % int(r["cultivation"]))
+	if int(r.get("cultivation_loss", 0)) > 0: lines.append("修為損失 %d" % int(r["cultivation_loss"]))
+	for k in r.get("resources", {}): lines.append("%s +%d" % [k, int(r["resources"][k])])
+	for k in r.get("materials", {}): lines.append("獲得材料 %s ×%d" % [k, int(r["materials"][k])])
+	if result: result.text = "\n".join(lines)
+	_show_toast(str(r["event_name"]))
+	_save_now()
+	_refresh_explore_overlay()
+	_refresh_hud()
+
 
 func _activate_demonization() -> void:
 	var r := RaceTraitManager.activate_demonization(character)
@@ -915,7 +1224,13 @@ func _process(delta: float) -> void:
 	if _trib_active:
 		_trib_timer -= delta
 		if _trib_timer <= 0.0:
-			if _trib_wave < _trib_waves_total:
+			if _trib_announcing:
+				_trib_announcing = false
+				if _trib_announce: _trib_announce.visible = false
+				_show_toast("%s降臨！共 %d 道%s・%s" % [_trib_tier.get("name", "天劫"), _trib_waves_total, _trib_lightning.get("name", "凡雷"), "、".join(_trib_kinds)])
+				_spawn_trib_wave()
+				_trib_timer = float(_trib_tier.get("wave_interval_seconds", 0.2))
+			elif _trib_wave < _trib_waves_total:
 				_spawn_trib_wave()
 				_trib_timer = float(_trib_tier.get("wave_interval_seconds", 0.2))
 			else:
@@ -927,6 +1242,7 @@ func _process(delta: float) -> void:
 		player.build(character)
 		_show_toast("心魔反噬！修為損失 %d，修煉暫時下降" % int(race_event.get("cultivation_loss", 0)))
 	CultivationManager.gain(character, delta, meditating)
+	SectManager.tick_production(character, delta / 60.0)  # 現實1分鐘=遊戲1小時
 	var adv := GameTimeManager.advance_real_seconds(character, delta)
 	if bool(adv.get("died", false)):
 		_show_death()
