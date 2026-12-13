@@ -50,6 +50,10 @@ static func is_demonized(c: Dictionary) -> bool:
 	ensure_fields(c)
 	return c.get("race", "") == "demon" and float(c["race_state"].get("demonized_remaining", 0.0)) > 0.0
 
+static func is_backlash(c: Dictionary) -> bool:
+	ensure_fields(c)
+	return c.get("race", "") == "demon" and not is_demonized(c) and float(c["race_state"].get("backlash_remaining", 0.0)) > 0.0
+
 static func demonization_multiplier(c: Dictionary) -> float:
 	ensure_fields(c)
 	if c.get("race", "") != "demon":

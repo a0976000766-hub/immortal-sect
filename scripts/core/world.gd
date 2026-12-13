@@ -32,6 +32,7 @@ var _sun: DirectionalLight3D
 var _time_label: Label
 var _race_label: Label
 var _demonize_btn: Button
+var _demon_vignette: ColorRect
 var _was_demonized := false
 var _death_overlay: PanelContainer
 var _toast_timer := 0.0
@@ -374,6 +375,18 @@ func _hud_panel_style(alpha := 0.72) -> StyleBoxFlat:
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	# 魔化螢幕邊緣暗紅暈影（shader 徑向漸層，中央透明不擋操作）
+	_demon_vignette = ColorRect.new()
+	_demon_vignette.name = "DemonVignette"
+	_demon_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_demon_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item; uniform vec4 edge_color : source_color = vec4(0.45, 0.02, 0.18, 0.62); uniform float strength = 1.0; void fragment() { vec2 d = UV - vec2(0.5); float dist = length(d * vec2(1.15, 1.45)); float a = smoothstep(0.34, 0.78, dist) * strength; COLOR = vec4(edge_color.rgb, edge_color.a * a); }"
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	_demon_vignette.material = sm
+	_demon_vignette.visible = false
+	layer.add_child(_demon_vignette)
 	# 左上資訊面板（角色+修為+時間壽元同一區，不與訊息重疊）
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", _hud_panel_style())
@@ -822,6 +835,14 @@ func _refresh_hud() -> void:
 		_race_label.text = RaceTraitManager.status_text(character)
 	if _resource_label:
 		_resource_label.text = SectManager.resources_text(character)
+	if _demon_vignette:
+		var demonized_now := RaceTraitManager.is_demonized(character)
+		var backlash_now := RaceTraitManager.is_backlash(character)
+		_demon_vignette.visible = demonized_now or backlash_now
+		var sm2 := _demon_vignette.material as ShaderMaterial
+		if sm2:
+			sm2.set_shader_parameter("edge_color", Color(0.48, 0.02, 0.20, 0.66) if demonized_now else Color(0.22, 0.22, 0.26, 0.48))
+			sm2.set_shader_parameter("strength", (0.88 + 0.18 * sin(Time.get_ticks_msec() * 0.006)) if demonized_now else 0.72)
 	if _demonize_btn:
 		_demonize_btn.visible = character.get("race", "") == "demon"
 		var cd := float(character.get("race_state", {}).get("demonize_cooldown", 0.0))
@@ -1407,6 +1428,7 @@ func _activate_demonization() -> void:
 	if r.get("ok", false):
 		_was_demonized = true
 		player.build(character)
+		player.play_demon_burst()
 		_show_toast("魔化啟動！修煉大幅提升，結束後將受心魔反噬")
 	else:
 		_show_toast(str(r.get("reason", "無法魔化")))
