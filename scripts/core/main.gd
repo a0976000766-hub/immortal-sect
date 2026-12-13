@@ -5,7 +5,7 @@ var screen: VBoxContainer
 var pending: Dictionary = {}
 var pending_race := ""
 var pending_faction := ""
-const VERSION := "v0.9.0"
+const VERSION := "v1.0.0"
 var _showcase_char: ChibiCharacter
 var _showcase_time := 0.0
 
@@ -32,6 +32,11 @@ func _ready() -> void:
 	screen.add_theme_constant_override("separation", 16)
 	inner.add_child(screen)
 	show_menu()
+	# 開頭古風宣告：每次進入主選單前播放（設定可關閉），可跳過
+	if IntroDeclaration.intro_enabled():
+		var intro := IntroDeclaration.new()
+		intro.name = "IntroDeclaration"
+		add_child(intro)
 
 func _panel_style() -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -183,6 +188,9 @@ func show_menu() -> void:
 	_spacer(10)
 	_button("開始修仙", func() -> void: show_create(), true)
 	_button("讀取存檔", func() -> void: show_slots())
+	_button("開頭宣告：" + ("開啟" if IntroDeclaration.intro_enabled() else "關閉"), func() -> void:
+		IntroDeclaration.set_intro_enabled(not IntroDeclaration.intro_enabled())
+		show_menu())
 	_label("版本 " + VERSION, 34 if _portrait() else 22)
 	_spacer(10)
 

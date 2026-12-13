@@ -87,7 +87,8 @@ func _cone(r: float, h: float) -> CylinderMesh:
 func build(c: Dictionary) -> void:
 	data = c
 	for child in get_children():
-		child.queue_free()
+		remove_child(child)
+		child.free()
 	_eyes.clear()
 	_tail = null
 	_weapon = null
@@ -112,8 +113,8 @@ func build(c: Dictionary) -> void:
 
 	# 長袍身軀（上窄下寬）+ 腰帶 + 衣領
 	_robe = _mesh(_body, _cyl(0.20, 0.38, 0.72), main_c, Vector3(0, 0.52, 0), Vector3.ONE, Vector3.ZERO, "Robe")
-	_mesh(_body, _cyl(0.235, 0.26, 0.10), trim_c, Vector3(0, 0.66, 0))
-	_mesh(_body, _cyl(0.16, 0.21, 0.14), trim_c, Vector3(0, 0.90, 0))
+	_mesh(_body, _cyl(0.235, 0.26, 0.10), trim_c, Vector3(0, 0.66, 0), Vector3.ONE, Vector3.ZERO, "Belt")
+	_mesh(_body, _cyl(0.16, 0.21, 0.14), trim_c, Vector3(0, 0.90, 0), Vector3.ONE, Vector3.ZERO, "Collar")
 	# 玉佩
 	_mesh(_body, _sphere(0.05), Color(0.35, 0.85, 0.65), Vector3(0.14, 0.58, 0.24))
 
@@ -122,7 +123,7 @@ func build(c: Dictionary) -> void:
 		var leg := Node3D.new()
 		leg.position = Vector3(0.13 * side, 0.22, 0)
 		_body.add_child(leg)
-		_mesh(leg, _box(Vector3(0.13, 0.10, 0.22)), Color(0.25, 0.20, 0.18), Vector3(0, -0.16, 0.04))
+		_mesh(leg, _box(Vector3(0.13, 0.10, 0.22)), Color(0.25, 0.20, 0.18), Vector3(0, -0.16, 0.04), Vector3.ONE, Vector3.ZERO, "ShoeL" if side < 0 else "ShoeR")
 		if side < 0: _leg_l = leg
 		else: _leg_r = leg
 
@@ -132,7 +133,7 @@ func build(c: Dictionary) -> void:
 		arm.position = Vector3(0.27 * side, 0.84, 0)
 		arm.rotation.z = 0.35 * side
 		_body.add_child(arm)
-		_mesh(arm, _cyl(0.07, 0.13, 0.42), main_c, Vector3(0, -0.20, 0))
+		_mesh(arm, _cyl(0.07, 0.13, 0.42), main_c, Vector3(0, -0.20, 0), Vector3.ONE, Vector3.ZERO, "SleeveL" if side < 0 else "SleeveR")
 		_mesh(arm, _sphere(0.065), SKIN, Vector3(0, -0.44, 0))
 		if side < 0: _arm_l = arm
 		else: _arm_r = arm
@@ -290,6 +291,7 @@ func build(c: Dictionary) -> void:
 	label.position = Vector3(0, 2.08, 0)
 	_name_label = label
 	add_child(label)
+	_apply_paper_doll(c)
 
 func set_meditating(on: bool) -> void:
 	meditating = on
@@ -354,3 +356,144 @@ func _process(delta: float) -> void:
 	var blink := 0.12 if fmod(_time, 3.4) > 3.28 else 1.0
 	for eye in _eyes:
 		(eye as MeshInstance3D).scale.y = 1.35 * blink
+
+## 紙娃娃：依穿戴裝備即時更換武器/衣服/頭飾/鞋子/法寶外觀，品質決定發光特效。
+func _quality_color(quality: String) -> Color:
+	return {"凡品": Color(0.80, 0.80, 0.80), "靈器": Color(0.48, 0.84, 1.0),
+		"寶器": Color(0.79, 0.60, 1.0), "仙器": Color(1.0, 0.82, 0.30)}.get(quality, Color.WHITE)
+
+func _glow(node: MeshInstance3D, color: Color, quality: String) -> void:
+	if node == null: return
+	var m := node.material_override as StandardMaterial3D
+	if m == null: return
+	if quality in ["靈器", "寶器", "仙器"]:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = 0.7 if quality == "靈器" else (1.2 if quality == "寶器" else 2.0)
+
+func _recolor(node_name: String, color: Color, quality := "凡品") -> void:
+	var n := find_child(node_name, true, false) as MeshInstance3D
+	if n:
+		n.material_override = _mat(color)
+		_glow(n, color, quality)
+
+func _apply_paper_doll(c: Dictionary) -> void:
+	var equipped: Dictionary = c.get("bag", {}).get("equipped", {})
+	if equipped.is_empty():
+		return
+	# 衣服：袍身/袖子主色、腰帶衣領紋路色，靈器以上加胸前紋飾
+	var armor: Dictionary = equipped.get("armor", {})
+	if not armor.is_empty():
+		var vis: Dictionary = armor.get("visual", {})
+		var main_c := Color.html(str(vis.get("color", "#8a7a5f")))
+		var trim_c := Color.html(str(vis.get("trim", "#d8c9a3")))
+		var q := str(armor.get("quality", "凡品"))
+		_recolor("Robe", main_c, q)
+		_recolor("SleeveL", main_c, q)
+		_recolor("SleeveR", main_c, q)
+		_recolor("Belt", trim_c, q)
+		_recolor("Collar", trim_c, q)
+		_recolor("CrossLegL", main_c.darkened(0.15), q)
+		_recolor("CrossLegR", main_c.lightened(0.10), q)
+		if q != "凡品":
+			_mesh(_body, _sphere(0.09), _quality_color(q), Vector3(0, 0.80, 0.23), Vector3(1, 1.3, 0.35), Vector3.ZERO, "ArmorPattern")
+	# 武器：形狀長度/劍身顏色/品質光芒
+	var weapon_eq: Dictionary = equipped.get("weapon", {})
+	if not weapon_eq.is_empty() and _weapon:
+		var vis: Dictionary = weapon_eq.get("visual", {})
+		var blade := Color.html(str(vis.get("color", "#bfe8ff")))
+		var q := str(weapon_eq.get("quality", "凡品"))
+		_weapon.name = "Weapon_" + str(weapon_eq.get("id", ""))
+		var idx := 0
+		for child in _weapon.get_children():
+			if child is MeshInstance3D and idx >= 2:
+				(child as MeshInstance3D).material_override = _mat(blade)
+				_glow(child as MeshInstance3D, _quality_color(q), q)
+			idx += 1
+		_weapon.scale = Vector3.ONE * (1.0 if q == "凡品" else (1.12 if q == "靈器" else (1.22 if q == "寶器" else 1.38)))
+		if q in ["寶器", "仙器"]:
+			var wp := CPUParticles3D.new()
+			wp.name = "WeaponGlow"
+			wp.amount = 18 if q == "仙器" else 10
+			wp.lifetime = 0.9
+			wp.direction = Vector3.UP
+			wp.spread = 35.0
+			wp.initial_velocity_min = 0.2
+			wp.initial_velocity_max = 0.5
+			wp.gravity = Vector3.ZERO
+			wp.scale_amount_min = 0.015
+			wp.scale_amount_max = 0.035
+			wp.color = _quality_color(q)
+			wp.position = Vector3(0, 0.55, 0)
+			_weapon.add_child(wp)
+	# 頭飾：道冠/玉冠
+	var head_eq: Dictionary = equipped.get("head", {})
+	if not head_eq.is_empty():
+		var head := find_child("Head", true, false) as Node3D
+		if head:
+			var vis: Dictionary = head_eq.get("visual", {})
+			var col := Color.html(str(vis.get("color", "#6b5a43")))
+			var q := str(head_eq.get("quality", "凡品"))
+			var crown := Node3D.new()
+			crown.name = "Headgear_" + str(head_eq.get("id", ""))
+			crown.position = Vector3(0, 0.34, -0.02)
+			head.add_child(crown)
+			var band := _mesh(crown, _cyl(0.30, 0.32, 0.13), col, Vector3.ZERO)
+			_glow(band, _quality_color(q), q)
+			if str(vis.get("style", "")) == "crown":
+				var jewel := _mesh(crown, _sphere(0.09), _quality_color(q), Vector3(0, 0.10, 0.26))
+				_glow(jewel, _quality_color(q), q)
+				for side in [-1.0, 1.0]:
+					_mesh(crown, _cone(0.045, 0.26), col, Vector3(0.20 * side, 0.16, 0), Vector3.ONE, Vector3(0, 0, -0.35 * side))
+			else:
+				_mesh(crown, _box(Vector3(0.30, 0.16, 0.30)), col.darkened(0.12), Vector3(0, 0.13, 0))
+	# 鞋子
+	var shoes: Dictionary = equipped.get("shoes", {})
+	if not shoes.is_empty():
+		var vis: Dictionary = shoes.get("visual", {})
+		var col := Color.html(str(vis.get("color", "#5a4632")))
+		var q := str(shoes.get("quality", "凡品"))
+		_recolor("ShoeL", col, q)
+		_recolor("ShoeR", col, q)
+		if str(vis.get("style", "")) == "cloud":
+			for leg_name in ["ShoeL", "ShoeR"]:
+				var shoe := find_child(leg_name, true, false) as MeshInstance3D
+				if shoe:
+					_mesh(shoe, _sphere(0.10), Color(0.92, 0.98, 1.0), Vector3(0, -0.05, 0.02), Vector3(1.2, 0.55, 1.5), Vector3.ZERO, "CloudSole")
+	# 法寶：背後光環/寶鏡/玉佩
+	var artifact: Dictionary = equipped.get("artifact", {})
+	if not artifact.is_empty():
+		var vis: Dictionary = artifact.get("visual", {})
+		var col := Color.html(str(vis.get("color", "#35d99a")))
+		var q := str(artifact.get("quality", "凡品"))
+		var node := Node3D.new()
+		node.name = "Artifact_" + str(artifact.get("id", ""))
+		node.position = Vector3(0, 0.95, -0.42)
+		_body.add_child(node)
+		if str(vis.get("style", "")) == "mirror":
+			var mirror := _mesh(node, _cyl(0.34, 0.34, 0.06), col, Vector3.ZERO, Vector3.ONE, Vector3(PI / 2.0, 0, 0))
+			_glow(mirror, _quality_color(q), q)
+			var torus := TorusMesh.new()
+			torus.inner_radius = 0.40
+			torus.outer_radius = 0.48
+			torus.rings = 36
+			torus.ring_segments = 8
+			var halo := _mesh(node, torus, _quality_color(q), Vector3.ZERO, Vector3.ONE, Vector3(PI / 2.0, 0, 0), "ArtifactHalo")
+			_glow(halo, _quality_color(q), q)
+		else:
+			var pendant := _mesh(node, _sphere(0.16), col, Vector3(0, 0, 0.55), Vector3(1, 1.3, 0.5))
+			_glow(pendant, _quality_color(q), q)
+		if q in ["寶器", "仙器"]:
+			var ap := CPUParticles3D.new()
+			ap.name = "ArtifactGlow"
+			ap.amount = 22 if q == "仙器" else 12
+			ap.lifetime = 1.4
+			ap.direction = Vector3.UP
+			ap.spread = 30.0
+			ap.initial_velocity_min = 0.25
+			ap.initial_velocity_max = 0.6
+			ap.gravity = Vector3.ZERO
+			ap.scale_amount_min = 0.02
+			ap.scale_amount_max = 0.04
+			ap.color = _quality_color(q)
+			node.add_child(ap)

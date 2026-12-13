@@ -839,6 +839,83 @@
         0,
         18
       ]
+    ],
+    "level_appearance": [
+      {
+        "level": 1,
+        "name": "茅草屋",
+        "wall": "#a98a5f",
+        "roof": "#c9a94e",
+        "trim": "#7a5c38",
+        "scale": 0.78,
+        "stories": 1,
+        "features": [
+          "thatch",
+          "mud_wall"
+        ]
+      },
+      {
+        "level": 2,
+        "name": "木屋",
+        "wall": "#8a5f3a",
+        "roof": "#6e4a2a",
+        "trim": "#d8b078",
+        "scale": 0.92,
+        "stories": 1,
+        "features": [
+          "wood_wall",
+          "wood_tile",
+          "window"
+        ]
+      },
+      {
+        "level": 3,
+        "name": "磚屋",
+        "wall": "#b8b0a4",
+        "roof": "#3e6b7a",
+        "trim": "#8a4a3a",
+        "scale": 1.05,
+        "stories": 1,
+        "features": [
+          "brick_wall",
+          "blue_tile",
+          "window",
+          "door"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "樓閣",
+        "wall": "#f2ead8",
+        "roof": "#1e7a5a",
+        "trim": "#c93a3a",
+        "scale": 1.22,
+        "stories": 2,
+        "features": [
+          "double_story",
+          "green_tile",
+          "eaves",
+          "lanterns",
+          "pillars"
+        ]
+      },
+      {
+        "level": 5,
+        "name": "仙宮",
+        "wall": "#fff6e0",
+        "roof": "#e8b93a",
+        "trim": "#7ad7ff",
+        "scale": 1.45,
+        "stories": 2,
+        "features": [
+          "gold_tile",
+          "jade_pillars",
+          "glow",
+          "floating_island",
+          "lanterns",
+          "particles"
+        ]
+      }
     ]
   },
   "exploration": {
@@ -953,5 +1030,438 @@
       },
       "cultivation": 200
     }
+  },
+  "intro": {
+    "enabled_default": true,
+    "char_interval_seconds": 0.09,
+    "hold_seconds": 1.6,
+    "text": "修仙的本質，從來不是長生不老，而是「逆天改命」。\n向內打破生老病死的鐵律，向外奪取天地萬物的造化。\n凡人順天，修士逆天——這條路，唯爭渡而已。"
+  },
+  "combat": {
+    "base_hp": 120,
+    "hp_per_realm": 90,
+    "base_mp": 60,
+    "mp_per_realm": 35,
+    "base_attack": 18,
+    "attack_per_realm": 16,
+    "base_defense": 6,
+    "defense_per_realm": 5,
+    "skills": [
+      {
+        "id": "sword_qi",
+        "name": "御劍術",
+        "min_realm": 0,
+        "cooldown_turns": 0,
+        "mp_cost": 0,
+        "multiplier": 1.0,
+        "color": "#bfe8ff",
+        "desc": "凝聚劍氣斬擊敵人"
+      },
+      {
+        "id": "fireball",
+        "name": "火球術",
+        "min_realm": 0,
+        "cooldown_turns": 2,
+        "mp_cost": 10,
+        "multiplier": 1.7,
+        "color": "#ff7a33",
+        "desc": "熾熱火球轟擊"
+      },
+      {
+        "id": "frost",
+        "name": "冰霜訣",
+        "min_realm": 1,
+        "cooldown_turns": 3,
+        "mp_cost": 14,
+        "multiplier": 1.5,
+        "color": "#7ad7ff",
+        "desc": "寒氣凍結並減速敵人",
+        "slow_turns": 2
+      },
+      {
+        "id": "thunder",
+        "name": "雷霆咒",
+        "min_realm": 2,
+        "cooldown_turns": 4,
+        "mp_cost": 22,
+        "multiplier": 2.6,
+        "color": "#c99aff",
+        "desc": "引天雷劈擊"
+      },
+      {
+        "id": "heal",
+        "name": "回春術",
+        "min_realm": 0,
+        "cooldown_turns": 3,
+        "mp_cost": 12,
+        "multiplier": 0,
+        "heal_fraction": 0.3,
+        "color": "#7dff9a",
+        "desc": "恢復氣血"
+      },
+      {
+        "id": "shield",
+        "name": "護體罡氣",
+        "min_realm": 1,
+        "cooldown_turns": 4,
+        "mp_cost": 16,
+        "multiplier": 0,
+        "shield_fraction": 0.35,
+        "color": "#ffe27a",
+        "desc": "凝聚護盾抵擋傷害"
+      }
+    ],
+    "qualities": [
+      {
+        "name": "凡品",
+        "multiplier": 1.0,
+        "weight": 55,
+        "color": "#cccccc"
+      },
+      {
+        "name": "靈器",
+        "multiplier": 1.6,
+        "weight": 28,
+        "color": "#7ad7ff"
+      },
+      {
+        "name": "寶器",
+        "multiplier": 2.4,
+        "weight": 12,
+        "color": "#c99aff"
+      },
+      {
+        "name": "仙器",
+        "multiplier": 3.6,
+        "weight": 5,
+        "color": "#ffd24d"
+      }
+    ],
+    "affixes": [
+      {
+        "name": "鋒銳",
+        "stat": "attack",
+        "value": 6
+      },
+      {
+        "name": "堅韌",
+        "stat": "defense",
+        "value": 5
+      },
+      {
+        "name": "聚靈",
+        "stat": "mp",
+        "value": 20
+      },
+      {
+        "name": "生機",
+        "stat": "hp",
+        "value": 40
+      },
+      {
+        "name": "破軍",
+        "stat": "attack",
+        "value": 10
+      },
+      {
+        "name": "玄甲",
+        "stat": "defense",
+        "value": 9
+      }
+    ],
+    "equipment_catalog": [
+      {
+        "id": "wood_sword",
+        "name": "桃木劍",
+        "slot": "weapon",
+        "attack": 8,
+        "defense": 0,
+        "visual": {
+          "color": "#b07a45",
+          "style": "wood"
+        }
+      },
+      {
+        "id": "spirit_sword",
+        "name": "青鋒靈劍",
+        "slot": "weapon",
+        "attack": 16,
+        "defense": 0,
+        "visual": {
+          "color": "#bfe8ff",
+          "style": "spirit"
+        }
+      },
+      {
+        "id": "cloth_robe",
+        "name": "粗布道袍",
+        "slot": "armor",
+        "attack": 0,
+        "defense": 5,
+        "visual": {
+          "color": "#8a7a5f",
+          "trim": "#d8c9a3",
+          "style": "plain"
+        }
+      },
+      {
+        "id": "spirit_robe",
+        "name": "流雲法衣",
+        "slot": "armor",
+        "attack": 0,
+        "defense": 11,
+        "visual": {
+          "color": "#7ad7ff",
+          "trim": "#ffffff",
+          "style": "cloud"
+        }
+      },
+      {
+        "id": "jade_pendant",
+        "name": "聚靈玉佩",
+        "slot": "artifact",
+        "attack": 4,
+        "defense": 3,
+        "mp": 25,
+        "visual": {
+          "color": "#35d99a",
+          "style": "pendant"
+        }
+      },
+      {
+        "id": "sky_mirror",
+        "name": "照天寶鏡",
+        "slot": "artifact",
+        "attack": 9,
+        "defense": 7,
+        "hp": 50,
+        "visual": {
+          "color": "#ffd24d",
+          "style": "mirror"
+        }
+      },
+      {
+        "id": "cloth_cap",
+        "name": "布巾道冠",
+        "slot": "head",
+        "attack": 0,
+        "defense": 2,
+        "visual": {
+          "color": "#6b5a43",
+          "style": "cap"
+        }
+      },
+      {
+        "id": "jade_crown",
+        "name": "白玉發冠",
+        "slot": "head",
+        "attack": 2,
+        "defense": 4,
+        "mp": 15,
+        "visual": {
+          "color": "#eafff2",
+          "style": "crown"
+        }
+      },
+      {
+        "id": "cloth_shoes",
+        "name": "布鞋",
+        "slot": "shoes",
+        "attack": 0,
+        "defense": 2,
+        "visual": {
+          "color": "#5a4632",
+          "style": "plain"
+        }
+      },
+      {
+        "id": "cloud_boots",
+        "name": "踏雲靴",
+        "slot": "shoes",
+        "attack": 3,
+        "defense": 5,
+        "hp": 20,
+        "visual": {
+          "color": "#7ad7ff",
+          "style": "cloud"
+        }
+      }
+    ],
+    "items": [
+      {
+        "id": "heal_pill",
+        "name": "回春丹",
+        "kind": "pill",
+        "heal_fraction": 0.45,
+        "desc": "恢復45%氣血"
+      },
+      {
+        "id": "mp_pill",
+        "name": "聚氣丹",
+        "kind": "pill",
+        "mp_fraction": 0.6,
+        "desc": "恢復60%靈力"
+      },
+      {
+        "id": "cult_pill",
+        "name": "培元丹",
+        "kind": "pill",
+        "cultivation": 80,
+        "desc": "修為+80"
+      },
+      {
+        "id": "fire_talisman",
+        "name": "烈火符",
+        "kind": "talisman",
+        "damage_multiplier": 2.2,
+        "desc": "符籙爆發火傷"
+      },
+      {
+        "id": "thunder_talisman",
+        "name": "五雷符",
+        "kind": "talisman",
+        "damage_multiplier": 3.2,
+        "desc": "五雷轟頂"
+      },
+      {
+        "id": "capture_talisman",
+        "name": "御獸符",
+        "kind": "talisman",
+        "capture_bonus": 0.35,
+        "desc": "提高捕捉靈獸成功率"
+      }
+    ],
+    "starter_items": {
+      "heal_pill": 3,
+      "mp_pill": 2,
+      "fire_talisman": 2,
+      "capture_talisman": 2
+    },
+    "pets": [
+      {
+        "id": "spirit_fox",
+        "name": "靈狐",
+        "attack": 12,
+        "hp": 70,
+        "capture_rate": 0.45
+      },
+      {
+        "id": "jade_rabbit",
+        "name": "玉兔",
+        "attack": 8,
+        "hp": 90,
+        "capture_rate": 0.55
+      },
+      {
+        "id": "flame_bird",
+        "name": "火羽鳥",
+        "attack": 18,
+        "hp": 65,
+        "capture_rate": 0.35
+      },
+      {
+        "id": "stone_turtle",
+        "name": "玄石龜",
+        "attack": 10,
+        "hp": 160,
+        "capture_rate": 0.4
+      },
+      {
+        "id": "thunder_wolf",
+        "name": "雷紋狼",
+        "attack": 24,
+        "hp": 110,
+        "capture_rate": 0.28
+      }
+    ],
+    "monsters": [
+      {
+        "id": "wild_wolf",
+        "name": "荒原野狼",
+        "zone": "wild",
+        "hp": 90,
+        "attack": 14,
+        "defense": 3,
+        "cultivation": 25,
+        "resources": {
+          "靈石": 20
+        },
+        "pet_id": "thunder_wolf"
+      },
+      {
+        "id": "forest_spider",
+        "name": "毒霧蜘蛛",
+        "zone": "forest",
+        "hp": 150,
+        "attack": 20,
+        "defense": 5,
+        "cultivation": 45,
+        "resources": {
+          "靈草": 15
+        },
+        "pet_id": "spirit_fox"
+      },
+      {
+        "id": "secret_guardian",
+        "name": "秘境傀儡",
+        "zone": "secret",
+        "hp": 320,
+        "attack": 34,
+        "defense": 10,
+        "cultivation": 110,
+        "resources": {
+          "鐵礦": 30,
+          "靈石": 80
+        },
+        "materials": {
+          "忘川水": 1
+        },
+        "pet_id": "stone_turtle"
+      },
+      {
+        "id": "cave_wraith",
+        "name": "洞府怨靈",
+        "zone": "cave",
+        "hp": 260,
+        "attack": 40,
+        "defense": 8,
+        "cultivation": 130,
+        "resources": {
+          "靈石": 120
+        },
+        "materials": {
+          "彼岸花": 1
+        },
+        "pet_id": "flame_bird"
+      },
+      {
+        "id": "world_boss",
+        "name": "吞天獸",
+        "zone": "boss",
+        "hp": 900,
+        "attack": 55,
+        "defense": 14,
+        "cultivation": 400,
+        "resources": {
+          "靈石": 600,
+          "靈草": 120,
+          "鐵礦": 120
+        },
+        "materials": {
+          "忘川水": 2,
+          "彼岸花": 2,
+          "輪迴碎片": 3
+        },
+        "pet_id": "thunder_wolf",
+        "boss": true
+      }
+    ],
+    "drop_equipment_chance": 0.35,
+    "drop_item_chance": 0.5,
+    "defeat_cultivation_loss_fraction": 0.1,
+    "pet_feed_cost_herb": 5,
+    "pet_exp_per_level": 100,
+    "pet_attack_per_level": 4,
+    "pet_hp_per_level": 25
   }
 }

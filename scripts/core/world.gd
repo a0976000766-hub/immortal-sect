@@ -51,6 +51,12 @@ var _sect_overlay: PanelContainer
 var _explore_overlay: PanelContainer
 var _sect_nodes := {}
 var _resource_label: Label
+var _combat_overlay: PanelContainer
+var _inventory_overlay: PanelContainer
+var _battle: Dictionary = {}
+var _enemy_node: Node3D
+var _damage_labels: Array = []
+var _doll_preview: ChibiCharacter
 
 static func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -115,6 +121,7 @@ func _ready() -> void:
 	GameTimeManager.ensure_fields(character)
 	SectManager.ensure_fields(character)
 	ExplorationManager.ensure_fields(character)
+	CombatManager.ensure_fields(character)
 	var offline := GameTimeManager.settle_offline(character)
 	_pending_offline = offline
 	_build_environment()
@@ -481,6 +488,24 @@ func _build_hud() -> void:
 		_refresh_explore_overlay()
 		_explore_overlay.visible = true)
 	layer.add_child(explore_btn)
+	var combat_btn := Button.new()
+	combat_btn.text = "挑戰妖獸"
+	combat_btn.custom_minimum_size = Vector2(240, 80)
+	combat_btn.add_theme_font_size_override("font_size", 32)
+	combat_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	combat_btn.position = Vector2(24, -636)
+	combat_btn.pressed.connect(func() -> void: _start_combat(str(ExplorationManager.ensure_fields(character).get("zone", "wild"))))
+	layer.add_child(combat_btn)
+	var inv_btn := Button.new()
+	inv_btn.text = "背包裝備"
+	inv_btn.custom_minimum_size = Vector2(240, 80)
+	inv_btn.add_theme_font_size_override("font_size", 32)
+	inv_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	inv_btn.position = Vector2(24, -728)
+	inv_btn.pressed.connect(func() -> void:
+		_refresh_inventory_overlay()
+		_inventory_overlay.visible = true)
+	layer.add_child(inv_btn)
 	joystick = SectJoystick.new()
 	layer.add_child(joystick)
 	_build_death_overlay(layer)
@@ -488,6 +513,8 @@ func _build_hud() -> void:
 	_build_trib_announcement(layer)
 	_build_sect_overlay(layer)
 	_build_explore_overlay(layer)
+	_build_combat_overlay(layer)
+	_build_inventory_overlay(layer)
 	_refresh_hud()
 	_apply_day_night()
 	if float(_pending_offline.get("offline_real_seconds", 0)) >= 60.0:
@@ -1001,35 +1028,133 @@ func _spawn_gathering_clouds() -> void:
 		_add(_trib_fx, _sphere(1.6 + cloud_radius * 0.12), cloud_c, base + Vector3(cos(a) * rr, 13.0 + (i % 3) * 0.5, sin(a) * rr), Vector3(1.4, 0.42, 1.1))
 	_add(_trib_fx, _sphere(2.1 + cloud_radius * 0.25), cloud_c.darkened(0.35), base + Vector3(0, 13.6, 0), Vector3(1.5, 0.45, 1.2))
 
-## Phase 8 宗門建築實體：依存檔佈局生成，建造/升級/旋轉/拆除即時更新。
+## Phase 8/9 宗門建築實體：等級外觀階梯 Lv1茅草屋→Lv5仙宮，升級即時換外觀大小。
 func _spawn_sect_buildings() -> void:
 	for bid in _sect_nodes:
-		(_sect_nodes[bid] as Node).queue_free()
+		var old := _sect_nodes[bid] as Node
+		remove_child(old)
+		old.free()
 	_sect_nodes.clear()
 	for b in SectManager.ensure_fields(character)["buildings"]:
 		var cfg := SectManager.building_cfg(str(b["type"]))
+		var lv := int(b["level"])
+		var app := SectManager.level_appearance(lv)
 		var node := Node3D.new()
-		node.name = "SectBuilding_%d" % int(b["id"])
+		node.name = "SectBuilding_%d_Lv%d" % [int(b["id"]), lv]
 		node.position = Vector3(float(b["x"]), 0, float(b["z"]))
 		node.rotation.y = float(b.get("rot", 0.0))
 		add_child(node)
-		var lv := int(b["level"])
-		var w := 3.2 + float(lv) * 0.35
-		var h := 2.0 + float(lv) * 0.4
-		_add(node, _box(Vector3(w, h, w * 0.75)), Color(0.94, 0.90, 0.82), Vector3(0, h * 0.5, 0))
-		var roof := PrismMesh.new()
-		roof.size = Vector3(w * 1.25, h * 0.45, w * 0.95)
-		var cc: Array = cfg.get("color", [0.12, 0.55, 0.42])
-		_add(node, roof, Color(float(cc[0]), float(cc[1]), float(cc[2])), Vector3(0, h + h * 0.22, 0))
-		_add(node, _box(Vector3(w * 0.5, 0.5, 0.12)), Color(0.90, 0.74, 0.40), Vector3(0, h * 0.82, w * 0.40))
+		var sc := float(app.get("scale", 1.0))
+		var w := 4.2 * sc
+		var story_h := 2.1 * sc
+		var stories := int(app.get("stories", 1))
+		var wall := Color.html(str(app.get("wall", "#f2ead8")))
+		var roof_c := Color.html(str(app.get("roof", "#1e7a5a")))
+		var trim := Color.html(str(app.get("trim", "#c93a3a")))
+		var features: Array = app.get("features", [])
+		var base_y := 0.0
+		if "floating_island" in features:
+			base_y = 0.85
+			var island := _add(node, _cyl(w * 0.72, w * 0.30, 0.9, 24), Color(0.45, 0.55, 0.48), Vector3(0, 0.42, 0))
+			island.name = "FloatingIsland"
+			var glow_ring := TorusMesh.new()
+			glow_ring.inner_radius = w * 0.62
+			glow_ring.outer_radius = w * 0.70
+			glow_ring.rings = 40
+			glow_ring.ring_segments = 8
+			var ring := _add(node, glow_ring, Color(0.55, 0.90, 1.0), Vector3(0, 0.88, 0))
+			ring.name = "PalaceGlowRing"
+			var rm := ring.material_override as StandardMaterial3D
+			rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			rm.albedo_color.a = 0.75
+			rm.emission_enabled = true
+			rm.emission = Color(0.55, 0.90, 1.0)
+		for story in range(stories):
+			var sw := w * (1.0 - float(story) * 0.18)
+			var sy := base_y + story_h * (float(story) + 0.5)
+			var walls := _add(node, _box(Vector3(sw, story_h, sw * 0.75)), wall, Vector3(0, sy, 0))
+			walls.name = "Walls_Lv%d_%d" % [lv, story]
+			if "brick_wall" in features:
+				for row in range(3):
+					_add(node, _box(Vector3(sw * 1.01, 0.07, sw * 0.76)), trim.darkened(0.1),
+						Vector3(0, base_y + story_h * (0.25 + float(row) * 0.25), 0))
+			if "wood_wall" in features:
+				for col in range(-2, 3):
+					_add(node, _box(Vector3(0.10, story_h * 0.95, 0.08)), trim.darkened(0.25),
+						Vector3(float(col) * sw * 0.18, sy, sw * 0.39))
+			# 每層屋簷/屋頂
+			var roof := PrismMesh.new()
+			roof.size = Vector3(sw * 1.28, story_h * 0.48, sw * 0.98)
+			var roof_node := _add(node, roof, roof_c, Vector3(0, base_y + story_h * (float(story) + 1.0) + story_h * 0.22, 0))
+			roof_node.name = "Roof_Lv%d_%d" % [lv, story]
+			if "thatch" in features:
+				for i in range(7):
+					_add(node, _box(Vector3(0.09, story_h * 0.55, 0.09)), roof_c.darkened(0.18),
+						Vector3((float(i) - 3.0) * sw * 0.15, base_y + story_h * 1.18, sw * 0.40), Vector3.ONE, Vector3(0.65, 0, 0))
+			if "eaves" in features or lv >= 4:
+				for side in [-1.0, 1.0]:
+					_add(node, _box(Vector3(0.65, 0.14, 0.36)), roof_c.darkened(0.15),
+						Vector3(sw * 0.68 * side, base_y + story_h * (float(story) + 1.05), sw * 0.46),
+						Vector3.ONE, Vector3(0, 0, -0.55 * side))
+			if "window" in features or lv >= 3:
+				for side in [-1.0, 1.0]:
+					_add(node, _box(Vector3(sw * 0.20, story_h * 0.34, 0.09)), Color(1.0, 0.86, 0.58),
+						Vector3(sw * 0.30 * side, sy, sw * 0.39))
+		var top_y := base_y + story_h * float(stories) + story_h * 0.55
+		if "pillars" in features or "jade_pillars" in features:
+			var pillar_c := Color(0.75, 0.98, 0.92) if "jade_pillars" in features else trim
+			for side in [-1.0, 1.0]:
+				for depth in [-1.0, 1.0]:
+					var pillar := _add(node, _cyl(0.13, 0.15, story_h * float(stories), 14), pillar_c,
+						Vector3(w * 0.48 * side, base_y + story_h * float(stories) * 0.5, w * 0.40 * depth))
+					pillar.name = "JadePillar" if "jade_pillars" in features else "Pillar"
+					if "jade_pillars" in features:
+						var pm := pillar.material_override as StandardMaterial3D
+						pm.emission_enabled = true
+						pm.emission = Color(0.55, 0.95, 0.85)
+						pm.emission_energy_multiplier = 0.8
+		if "lanterns" in features:
+			for side in [-1.0, 1.0]:
+				var lantern := _add(node, _sphere(0.24), Color(0.95, 0.30, 0.25),
+					Vector3(w * 0.56 * side, base_y + story_h * 0.92, w * 0.48), Vector3(1, 1.2, 1))
+				lantern.name = "Lantern"
+				var lm := lantern.material_override as StandardMaterial3D
+				lm.emission_enabled = true
+				lm.emission = Color(1.0, 0.45, 0.25)
+				lm.emission_energy_multiplier = 1.1
+		if "particles" in features:
+			var pp := CPUParticles3D.new()
+			pp.name = "PalaceParticles"
+			pp.amount = 36
+			pp.lifetime = 2.2
+			pp.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+			pp.emission_ring_radius = w * 0.55
+			pp.emission_ring_height = 0.4
+			pp.direction = Vector3.UP
+			pp.spread = 18.0
+			pp.initial_velocity_min = 0.35
+			pp.initial_velocity_max = 0.8
+			pp.gravity = Vector3.ZERO
+			pp.scale_amount_min = 0.03
+			pp.scale_amount_max = 0.06
+			pp.color = Color(1.0, 0.88, 0.45)
+			pp.position = Vector3(0, base_y + 0.3, 0)
+			node.add_child(pp)
+		# 各建築招牌（名稱匾額）+ 門
+		var sign := _add(node, _box(Vector3(w * 0.56, 0.52, 0.12)), Color(0.16, 0.30, 0.34),
+			Vector3(0, base_y + story_h * 0.88, w * 0.42))
+		sign.name = "Signboard_" + str(b["type"])
+		_add(node, _box(Vector3(w * 0.26, story_h * 0.62, 0.10)), trim.darkened(0.35),
+			Vector3(0, base_y + story_h * 0.31, w * 0.39))
 		var label := Label3D.new()
-		label.text = "%s Lv.%d" % [b["name"], lv]
-		label.font_size = 96
+		label.name = "BuildingLabel"
+		label.text = "%s Lv.%d・%s" % [b["name"], lv, app.get("name", "")]
+		label.font_size = 88
 		label.pixel_size = 0.008
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.modulate = Color(1, 0.95, 0.80)
 		label.outline_size = 14
-		label.position = Vector3(0, h + 1.5, 0)
+		label.position = Vector3(0, top_y + 1.1, 0)
 		node.add_child(label)
 		_sect_nodes[int(b["id"])] = node
 
@@ -1184,7 +1309,17 @@ func _travel_zone(zone_id: String) -> void:
 	_refresh_explore_overlay()
 
 func _do_explore() -> void:
+	var zone_id := str(ExplorationManager.ensure_fields(character).get("zone", "wild"))
+	if zone_id == "boss":
+		_explore_overlay.visible = false
+		_start_combat("boss")
+		return
 	var r := ExplorationManager.explore(character)
+	if r.get("ok", false) and str(r.get("event", {}).get("id", "")) == "monster":
+		_explore_overlay.visible = false
+		_show_toast("探索遭遇妖獸，進入戰鬥！")
+		_start_combat(zone_id)
+		return
 	var result := _explore_overlay.find_child("ExploreResult", true, false) as Label
 	if not r.get("ok", false):
 		if result: result.text = str(r.get("reason", "探索失敗"))
@@ -1305,3 +1440,365 @@ func _update_camera(delta: float) -> void:
 	else:
 		camera.position = camera.position.lerp(target, minf(1.0, delta * 6.0))
 	camera.look_at(player.position + Vector3(0, 1.0, 0), Vector3.UP)
+
+# ---------- Phase 9：戰鬥 / 背包裝備寵物 ----------
+func _build_combat_overlay(layer: CanvasLayer) -> void:
+	var vbox := _panel_overlay(layer, "妖獸戰鬥")
+	_combat_overlay = vbox.get_parent().get_parent() as PanelContainer
+	var info := Label.new()
+	info.name = "CombatInfo"
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_theme_font_size_override("font_size", 32)
+	info.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
+	vbox.add_child(info)
+	for skill in CombatManager.skills():
+		var sid := str(skill["id"])
+		var btn := Button.new()
+		btn.name = "Skill_" + sid
+		btn.custom_minimum_size = Vector2(700, 76)
+		btn.add_theme_font_size_override("font_size", 32)
+		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		btn.pressed.connect(_combat_skill.bind(sid))
+		vbox.add_child(btn)
+	for item in InventoryManager.item_catalog():
+		var iid := str(item["id"])
+		var btn := Button.new()
+		btn.name = "Item_" + iid
+		btn.custom_minimum_size = Vector2(700, 68)
+		btn.add_theme_font_size_override("font_size", 30)
+		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		btn.pressed.connect(_combat_item.bind(iid))
+		vbox.add_child(btn)
+	var capture_btn := Button.new()
+	capture_btn.name = "CaptureBtn"
+	capture_btn.text = "捕捉靈獸"
+	capture_btn.custom_minimum_size = Vector2(700, 76)
+	capture_btn.add_theme_font_size_override("font_size", 32)
+	capture_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	capture_btn.pressed.connect(_combat_capture)
+	vbox.add_child(capture_btn)
+	var flee_btn := Button.new()
+	flee_btn.text = "逃離戰鬥"
+	flee_btn.custom_minimum_size = Vector2(700, 72)
+	flee_btn.add_theme_font_size_override("font_size", 32)
+	flee_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	flee_btn.pressed.connect(_combat_flee)
+	vbox.add_child(flee_btn)
+
+func _start_combat(zone_id: String) -> void:
+	var r := CombatManager.start_battle(character, zone_id)
+	if not r.get("ok", false):
+		_show_toast(str(r.get("reason", "無法戰鬥")))
+		return
+	_battle = r
+	_spawn_enemy_visual()
+	_refresh_combat_overlay()
+	_combat_overlay.visible = true
+	_show_toast("遭遇【%s】！" % _battle["monster"].get("name", "妖獸"))
+
+func _spawn_enemy_visual() -> void:
+	if is_instance_valid(_enemy_node):
+		_enemy_node.queue_free()
+	_enemy_node = Node3D.new()
+	_enemy_node.position = player.position + Vector3(2.6, 0, -1.2)
+	add_child(_enemy_node)
+	var boss := bool(_battle.get("monster", {}).get("boss", false))
+	var body_c := Color(0.75, 0.25, 0.30) if boss else Color(0.45, 0.55, 0.35)
+	var sc := 1.7 if boss else 1.15
+	_add(_enemy_node, _sphere(0.62 * sc), body_c, Vector3(0, 0.75 * sc, 0))
+	_add(_enemy_node, _sphere(0.40 * sc), body_c.lightened(0.18), Vector3(0, 1.45 * sc, 0))
+	for sx in [-1.0, 1.0]:
+		_add(_enemy_node, _cyl(0.02, 0.13, 0.55 * sc, 10), Color(0.95, 0.88, 0.70),
+			Vector3(sx * 0.34 * sc, 1.92 * sc, 0), Vector3.ONE, Vector3(0, 0, sx * -0.5))
+		_add(_enemy_node, _sphere(0.09), Color(1, 0.25, 0.2), Vector3(sx * 0.16 * sc, 1.52 * sc, -0.36 * sc))
+	var name_label := Label3D.new()
+	name_label.text = str(_battle.get("monster", {}).get("name", "妖獸"))
+	name_label.font_size = 96
+	name_label.pixel_size = 0.006
+	name_label.modulate = Color(1, 0.55, 0.45)
+	name_label.outline_size = 18
+	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	name_label.position = Vector3(0, 2.45 * sc, 0)
+	_enemy_node.add_child(name_label)
+
+func _spawn_damage_number(text: String, color: Color, at_enemy: bool) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 128
+	l.pixel_size = 0.008
+	l.modulate = color
+	l.outline_size = 20
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	var base := (_enemy_node.position if is_instance_valid(_enemy_node) else player.position) if at_enemy else player.position
+	l.position = base + Vector3(randf_range(-0.5, 0.5), 2.6, 0)
+	add_child(l)
+	_damage_labels.append({"node": l, "life": 1.1})
+	var tw := create_tween()
+	tw.tween_property(l, "position:y", l.position.y + 1.3, 1.0)
+	tw.tween_callback(l.queue_free)
+
+func _refresh_combat_overlay() -> void:
+	if _combat_overlay == null or _battle.is_empty():
+		return
+	var info := _combat_overlay.find_child("CombatInfo", true, false) as Label
+	var pet := InventoryManager.active_pet(character)
+	if info:
+		var log_lines: Array = _battle.get("log", []).slice(maxi(0, _battle.get("log", []).size() - 4))
+		info.text = "【%s】氣血 %d/%d\n%s　氣血 %d/%d　靈力 %d/%d%s\n出戰靈獸：%s\n%s" % [
+			_battle["monster"].get("name", ""), int(_battle["enemy_hp"]), int(_battle["enemy_max_hp"]),
+			character.get("name", ""), int(_battle["player_hp"]), int(_battle["player_max_hp"]),
+			int(_battle["player_mp"]), int(_battle["player_max_mp"]),
+			"　護盾 %d" % int(_battle.get("shield", 0)) if int(_battle.get("shield", 0)) > 0 else "",
+			"%s Lv.%d" % [pet.get("name", ""), int(pet.get("level", 1))] if not pet.is_empty() else "無",
+			"\n".join(log_lines)]
+	for skill in CombatManager.skills():
+		var btn := _combat_overlay.find_child("Skill_" + str(skill["id"]), true, false) as Button
+		if btn:
+			var cd := int(_battle.get("cooldowns", {}).get(str(skill["id"]), 0))
+			var locked := int(character.get("realm_index", 0)) < int(skill.get("min_realm", 0))
+			btn.text = "%s（靈力%d%s）%s" % [skill["name"], int(skill.get("mp_cost", 0)),
+				"・冷卻%d" % cd if cd > 0 else "", "・未習得" if locked else ""]
+			btn.disabled = _battle.get("finished", false) or cd > 0 or locked or int(_battle["player_mp"]) < int(skill.get("mp_cost", 0))
+	for item in InventoryManager.item_catalog():
+		var btn := _combat_overlay.find_child("Item_" + str(item["id"]), true, false) as Button
+		if btn:
+			btn.text = "%s ×%d（%s）" % [item["name"], InventoryManager.item_count(character, str(item["id"])), item.get("desc", "")]
+			btn.disabled = _battle.get("finished", false) or InventoryManager.item_count(character, str(item["id"])) <= 0
+	var cap := _combat_overlay.find_child("CaptureBtn", true, false) as Button
+	if cap:
+		cap.text = "捕捉靈獸（成功率 %d%%）" % int(round(CombatManager.capture_chance(character, _battle) * 100.0))
+		cap.disabled = _battle.get("finished", false)
+
+func _combat_events(r: Dictionary) -> void:
+	if not r.get("ok", false):
+		_show_toast(str(r.get("reason", "無法行動")))
+		return
+	for e in r.get("events", []):
+		if int(e.get("damage", 0)) > 0:
+			var at_enemy := str(e.get("type", "")) != "enemy_attack"
+			_spawn_damage_number("-%d" % int(e["damage"]),
+				Color.html(str(e.get("color", "#ffdd55"))) if e.has("color") else Color(1, 0.85, 0.35), at_enemy)
+		elif int(e.get("amount", 0)) > 0:
+			_spawn_damage_number("+%d" % int(e["amount"]), Color(0.55, 1, 0.65), false)
+		_show_toast(str(e.get("text", "")))
+	if _battle.get("finished", false):
+		var rewards: Dictionary = _battle.get("rewards", {})
+		var lines: Array = []
+		if _battle.get("victory", false):
+			lines.append("戰鬥勝利！")
+			if int(rewards.get("cultivation", 0)) > 0: lines.append("修為 +%d" % int(rewards["cultivation"]))
+			for k in rewards.get("resources", {}): lines.append("%s +%d" % [k, int(rewards["resources"][k])])
+			for k in rewards.get("materials", {}): lines.append("材料 %s ×%d" % [k, int(rewards["materials"][k])])
+			for k in rewards.get("items", {}): lines.append("獲得%s" % InventoryManager.item_by_id(k).get("name", k))
+			if not rewards.get("equipment", {}).is_empty():
+				lines.append("掉落裝備：" + InventoryManager.equipment_text(rewards["equipment"]))
+		else:
+			lines.append("戰鬥失敗，修為損失 %d" % int(rewards.get("cultivation_loss", 0)))
+		_show_toast("　".join(lines))
+		if is_instance_valid(_enemy_node):
+			_enemy_node.queue_free()
+			_enemy_node = null
+	_save_now()
+	_refresh_combat_overlay()
+	_refresh_hud()
+
+func _combat_skill(skill_id: String) -> void:
+	_combat_events(CombatManager.use_skill(character, _battle, skill_id))
+
+func _combat_item(item_id: String) -> void:
+	_combat_events(CombatManager.use_item(character, _battle, item_id))
+
+func _combat_capture() -> void:
+	_combat_events(CombatManager.capture(character, _battle))
+
+func _combat_flee() -> void:
+	var r := CombatManager.flee(character, _battle)
+	if r.get("ok", false):
+		_show_toast("成功逃離戰鬥")
+		if is_instance_valid(_enemy_node):
+			_enemy_node.queue_free()
+			_enemy_node = null
+		_combat_overlay.visible = false
+		_save_now()
+		_refresh_hud()
+
+func _build_inventory_overlay(layer: CanvasLayer) -> void:
+	var vbox := _panel_overlay(layer, "背包・裝備・靈獸")
+	_inventory_overlay = vbox.get_parent().get_parent() as PanelContainer
+	var info := Label.new()
+	info.name = "InventoryInfo"
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_theme_font_size_override("font_size", 30)
+	info.add_theme_color_override("font_color", Color(0.92, 0.97, 0.90))
+	vbox.add_child(info)
+	# 紙娃娃預覽（SubViewport 角色，穿戴即時更換）
+	var doll_container := SubViewportContainer.new()
+	doll_container.name = "DollPreview"
+	doll_container.custom_minimum_size = Vector2(520, 520)
+	doll_container.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	doll_container.stretch = true
+	vbox.add_child(doll_container)
+	var doll_vp := SubViewport.new()
+	doll_vp.size = Vector2i(520, 520)
+	doll_vp.transparent_bg = true
+	doll_vp.own_world_3d = true
+	doll_container.add_child(doll_vp)
+	var doll_root := Node3D.new()
+	doll_vp.add_child(doll_root)
+	var doll_cam := Camera3D.new()
+	doll_root.add_child(doll_cam)
+	doll_cam.look_at_from_position(Vector3(0, 1.5, 4.2), Vector3(0, 0.95, 0), Vector3.UP)
+	var doll_light := DirectionalLight3D.new()
+	doll_light.rotation_degrees = Vector3(-40, -25, 0)
+	doll_root.add_child(doll_light)
+	_doll_preview = ChibiCharacter.new()
+	doll_root.add_child(_doll_preview)
+	var slot_box := VBoxContainer.new()
+	slot_box.name = "EquipmentSlots"
+	vbox.add_child(slot_box)
+	var bag_title := Label.new()
+	bag_title.text = "— 背包裝備（點按穿戴）—"
+	bag_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bag_title.add_theme_font_size_override("font_size", 30)
+	vbox.add_child(bag_title)
+	var bag_box := VBoxContainer.new()
+	bag_box.name = "EquipmentBag"
+	vbox.add_child(bag_box)
+	var pet_title := Label.new()
+	pet_title.text = "— 靈獸（出戰/餵養）—"
+	pet_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pet_title.add_theme_font_size_override("font_size", 30)
+	vbox.add_child(pet_title)
+	var pet_box := VBoxContainer.new()
+	pet_box.name = "PetBox"
+	vbox.add_child(pet_box)
+
+func _refresh_inventory_overlay() -> void:
+	if _inventory_overlay == null:
+		return
+	CombatManager.ensure_fields(character)
+	var s := CombatManager.stats(character)
+	var inv := InventoryManager.ensure_fields(character)
+	var info := _inventory_overlay.find_child("InventoryInfo", true, false) as Label
+	if info:
+		var lines: Array = ["氣血 %d/%d　靈力 %d/%d　攻擊 %d　防禦 %d" % [
+			int(s["hp"]), int(s["max_hp"]), int(s["mp"]), int(s["max_mp"]), int(s["attack"]), int(s["defense"])]]
+		for slot in ["weapon", "armor", "head", "shoes", "artifact"]:
+			lines.append("%s：%s" % [InventoryManager.slot_name(slot),
+				InventoryManager.equipment_text(inv["equipped"].get(slot, {}))])
+		var item_parts: Array = []
+		for item in InventoryManager.item_catalog():
+			item_parts.append("%s×%d" % [item["name"], InventoryManager.item_count(character, str(item["id"]))])
+		lines.append("道具：" + "　".join(item_parts))
+		lines.append("戰績：勝 %d・敗 %d・捕捉 %d" % [int(character["combat"].get("wins", 0)),
+			int(character["combat"].get("losses", 0)), int(character["combat"].get("captures", 0))])
+		info.text = "\n".join(lines)
+	if is_instance_valid(_doll_preview):
+		_doll_preview.build(character)
+		_doll_preview.scale = Vector3.ONE * 1.55
+		for n in _doll_preview.find_children("*", "Label3D", true, false):
+			(n as Label3D).visible = false
+	var slot_box := _inventory_overlay.find_child("EquipmentSlots", true, false) as VBoxContainer
+	if slot_box:
+		for ch in slot_box.get_children(): ch.queue_free()
+		for slot in ["weapon", "armor", "head", "shoes", "artifact"]:
+			var row := HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			slot_box.add_child(row)
+			var label := Label.new()
+			label.name = "Slot_" + slot
+			label.text = "%s：%s" % [InventoryManager.slot_name(slot),
+				InventoryManager.equipment_text(inv["equipped"].get(slot, {}))]
+			label.custom_minimum_size = Vector2(620, 0)
+			label.add_theme_font_size_override("font_size", 28)
+			row.add_child(label)
+			var un_btn := Button.new()
+			un_btn.text = "卸下"
+			un_btn.custom_minimum_size = Vector2(130, 60)
+			un_btn.add_theme_font_size_override("font_size", 28)
+			un_btn.disabled = inv["equipped"].get(slot, {}).is_empty()
+			un_btn.pressed.connect(_unequip_slot.bind(slot))
+			row.add_child(un_btn)
+	var bag_box := _inventory_overlay.find_child("EquipmentBag", true, false) as VBoxContainer
+	if bag_box:
+		for ch in bag_box.get_children(): ch.queue_free()
+		if inv["equipment_bag"].is_empty():
+			var empty := Label.new()
+			empty.text = "（背包無裝備，戰鬥勝利有機會掉落）"
+			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			empty.add_theme_font_size_override("font_size", 28)
+			bag_box.add_child(empty)
+		for eq in inv["equipment_bag"]:
+			var btn := Button.new()
+			btn.text = "穿戴 " + InventoryManager.equipment_text(eq)
+			btn.custom_minimum_size = Vector2(760, 68)
+			btn.add_theme_font_size_override("font_size", 28)
+			btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			btn.pressed.connect(_equip_from_bag.bind(int(eq.get("uid", -1))))
+			bag_box.add_child(btn)
+	var pet_box := _inventory_overlay.find_child("PetBox", true, false) as VBoxContainer
+	if pet_box:
+		for ch in pet_box.get_children(): ch.queue_free()
+		if inv["pets"].is_empty():
+			var empty := Label.new()
+			empty.text = "（尚無靈獸，戰鬥中捕捉妖獸）"
+			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			empty.add_theme_font_size_override("font_size", 28)
+			pet_box.add_child(empty)
+		for i in range(inv["pets"].size()):
+			var pet: Dictionary = inv["pets"][i]
+			var row := HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			pet_box.add_child(row)
+			var label := Label.new()
+			label.text = "%s Lv.%d 攻%d 血%d%s" % [pet["name"], int(pet["level"]), int(pet["attack"]), int(pet["hp"]),
+				"（出戰中）" if int(inv["active_pet"]) == i else ""]
+			label.add_theme_font_size_override("font_size", 28)
+			row.add_child(label)
+			var use_btn := Button.new()
+			use_btn.text = "出戰"
+			use_btn.custom_minimum_size = Vector2(130, 60)
+			use_btn.add_theme_font_size_override("font_size", 28)
+			use_btn.pressed.connect(_set_active_pet.bind(i))
+			row.add_child(use_btn)
+			var feed_btn := Button.new()
+			feed_btn.text = "餵養"
+			feed_btn.custom_minimum_size = Vector2(130, 60)
+			feed_btn.add_theme_font_size_override("font_size", 28)
+			feed_btn.pressed.connect(_feed_pet.bind(i))
+			row.add_child(feed_btn)
+
+func _unequip_slot(slot: String) -> void:
+	var r := InventoryManager.unequip(character, slot)
+	_show_toast("已卸下" + str(r["unequipped"]["name"]) if r.get("ok", false) else str(r.get("reason", "")))
+	player.build(character)
+	_save_now()
+	_refresh_inventory_overlay()
+	_refresh_hud()
+
+func _equip_from_bag(uid: int) -> void:
+	var r := InventoryManager.equip(character, uid)
+	if r.get("ok", false):
+		player.build(character)
+	_show_toast("已穿戴" + str(r["equipped"]["name"]) if r.get("ok", false) else str(r.get("reason", "")))
+	_save_now()
+	_refresh_inventory_overlay()
+	_refresh_hud()
+
+func _set_active_pet(idx: int) -> void:
+	if InventoryManager.set_active_pet(character, idx):
+		_show_toast("靈獸出戰：" + str(InventoryManager.active_pet(character).get("name", "")))
+	_save_now()
+	_refresh_inventory_overlay()
+
+func _feed_pet(idx: int) -> void:
+	var r := InventoryManager.feed_pet(character, idx)
+	if r.get("ok", false):
+		_show_toast("餵養%s%s" % [r["pet"]["name"], "，升級了！" if r.get("leveled", false) else ""])
+	else:
+		_show_toast(str(r.get("reason", "")))
+	_save_now()
+	_refresh_inventory_overlay()
+	_refresh_hud()

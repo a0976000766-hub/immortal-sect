@@ -141,3 +141,10 @@ static func tick_production(c: Dictionary, game_hours: float) -> Dictionary:
 static func resources_text(c: Dictionary) -> String:
 	ensure_fields(c)
 	return "靈石 %d・靈草 %d・鐵礦 %d" % [resource(c, "靈石"), resource(c, "靈草"), resource(c, "鐵礦")]
+
+## 建築等級外觀階梯（Lv1茅草屋→Lv5仙宮），11種建築共用，參數在 tables.json sect.level_appearance。
+static func level_appearance(level: int) -> Dictionary:
+	var list: Array = _cfg().get("level_appearance", [])
+	if list.is_empty():
+		return {"level": level, "name": "建築", "wall": "#f2ead8", "roof": "#1e7a5a", "trim": "#c93a3a", "scale": 1.0, "stories": 1, "features": []}
+	return list[clampi(level - 1, 0, list.size() - 1)]
