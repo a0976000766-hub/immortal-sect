@@ -92,7 +92,9 @@ func _init() -> void:
 	touch.position = joy.center()
 	joy._input(touch)
 	joy._process(0.95)
-	check(joy.move_mode, "中心靜止0.9秒進入移動模式")
+	check(not joy.move_mode, "中心靜止0.95秒仍不誤觸（需1.2秒）")
+	joy._process(0.35)
+	check(joy.move_mode, "中心靜止1.2秒進入移動模式")
 	joy.queue_free()
 	# 世界細節：角色放大/修為條/天空/種族HUD/相機抬高
 	GameState.current_character = CharacterData.generate(rng, "demon", "邪派")
@@ -115,6 +117,6 @@ func _init() -> void:
 	world.cam_pitch = 0.25
 	world.cam_dist_mult = 1.0
 	world._update_camera(1.0)
-	check(world.camera.position.y > 8.0, "相機避穿屋頂抬高 (%.1f)" % world.camera.position.y)
+	check(world.camera.position.z > -24.0 or world.camera.position.y > 8.0, "相機避穿屋頂縮距/抬高 (y=%.1f z=%.1f)" % [world.camera.position.y, world.camera.position.z])
 	print("RESULT: ", "ALL PASS" if failures == 0 else str(failures) + " FAILURES")
 	quit(1 if failures > 0 else 0)

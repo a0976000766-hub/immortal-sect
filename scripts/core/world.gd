@@ -36,6 +36,13 @@ var _was_demonized := false
 var _death_overlay: PanelContainer
 var _toast_timer := 0.0
 var _pending_offline: Dictionary = {}
+var _trib_overlay: PanelContainer
+var _trib_active := false
+var _trib_timer := 0.0
+var _trib_wave := 0
+var _trib_waves_total := 0
+var _trib_fx: Node3D
+var _trib_kinds: Array = []
 
 static func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -442,6 +449,7 @@ func _build_hud() -> void:
 	joystick = SectJoystick.new()
 	layer.add_child(joystick)
 	_build_death_overlay(layer)
+	_build_trib_overlay(layer)
 	_refresh_hud()
 	_apply_day_night()
 	if float(_pending_offline.get("offline_real_seconds", 0)) >= 60.0:
@@ -464,7 +472,7 @@ func _build_death_overlay(layer: CanvasLayer) -> void:
 	_death_overlay.add_child(vbox)
 	var title := Label.new()
 	title.name = "DeathTitle"
-	title.text = "壽元耗盡"
+	title.text = "角色死亡"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 52)
 	title.add_theme_color_override("font_color", Color(0.98, 0.86, 0.52))
@@ -492,7 +500,7 @@ func _show_death() -> void:
 		var rec: Dictionary = character.get("death_record", {})
 		var desc := _death_overlay.find_child("DeathDesc") as Label
 		if desc:
-			desc.text = "%s 於 %s 壽元耗盡，享年 %d 歲（%s）。\n死亡紀錄已保存，輪迴轉世將於 Phase 7 開啟。" % [character.get("name", ""), rec.get("calendar", ""), int(rec.get("age_years", 0)), rec.get("realm", "")]
+			desc.text = "%s 於 %s %s，享年 %d 歲（%s）。\n死亡紀錄已保存，不可復活，輪迴轉世將於 Phase 7 開啟。" % [character.get("name", ""), rec.get("calendar", ""), rec.get("cause", "壽元耗盡"), int(rec.get("age_years", 0)), rec.get("realm", "")]
 		_death_overlay.visible = true
 
 func _apply_day_night() -> void:
@@ -636,19 +644,128 @@ func _show_toast(msg: String) -> void:
 		_toast_timer = 4.0
 
 func _toggle_meditate() -> void:
+	if _trib_active: return
 	meditating = not meditating
+	player.set_meditating(meditating)
 	_show_toast("打坐修煉中，修煉速度提升" if meditating else "結束打坐")
 	_refresh_hud()
 
 func _try_breakthrough() -> void:
-	var r := CultivationManager.breakthrough(character)
-	if not r.get("ok", false):
+	if _trib_active: return
+	if not CultivationManager.can_breakthrough(character):
 		_show_toast("修為未滿，無法突破")
-	elif r.get("success", false):
-		_show_toast("突破成功！晉升%s，壽元上限 %d 年" % [r["realm"], int(r["lifespan"])])
+		return
+	var p := TribulationManager.preview(character)
+	var desc := _trib_overlay.find_child("TribDesc") as Label
+	if desc:
+		desc.text = "突破%s將引來天劫：%s\n天劫強度 %.0f（基礎 %.0f × 種族 %.2f × 資質 %.2f × 天命 %.2f）\n共 %d 波，渡劫成功率約 %d%%\n渡劫失敗角色將死亡，不可復活，只能輪迴轉世。\n確定要渡劫嗎？" % [p["next_realm"], "、".join(p["kinds"]), float(p["strength"]), float(p["base_strength"]), float(p["race_multiplier"]), float(p["aptitude_multiplier"]), float(p["destiny_multiplier"]), int(p["waves"]), int(round(float(p["chance"]) * 100.0))]
+	_trib_overlay.visible = true
+
+func _build_trib_overlay(layer: CanvasLayer) -> void:
+	_trib_overlay = PanelContainer.new()
+	_trib_overlay.add_theme_stylebox_override("panel", _hud_panel_style())
+	_trib_overlay.set_anchors_preset(Control.PRESET_CENTER)
+	_trib_overlay.offset_left = -400
+	_trib_overlay.offset_right = 400
+	_trib_overlay.offset_top = -300
+	_trib_overlay.offset_bottom = 300
+	_trib_overlay.visible = false
+	layer.add_child(_trib_overlay)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 20)
+	_trib_overlay.add_child(vbox)
+	var title := Label.new()
+	title.text = "天劫警告"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 56)
+	title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.40))
+	vbox.add_child(title)
+	var desc := Label.new()
+	desc.name = "TribDesc"
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.add_theme_font_size_override("font_size", 32)
+	desc.add_theme_color_override("font_color", Color(0.97, 0.95, 0.90))
+	vbox.add_child(desc)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 28)
+	vbox.add_child(row)
+	var confirm := Button.new()
+	confirm.text = "開始渡劫"
+	confirm.custom_minimum_size = Vector2(300, 84)
+	confirm.add_theme_font_size_override("font_size", 36)
+	confirm.pressed.connect(_start_tribulation)
+	row.add_child(confirm)
+	var cancel := Button.new()
+	cancel.text = "再準備一下"
+	cancel.custom_minimum_size = Vector2(300, 84)
+	cancel.add_theme_font_size_override("font_size", 36)
+	cancel.pressed.connect(func() -> void: _trib_overlay.visible = false)
+	row.add_child(cancel)
+
+func _start_tribulation() -> void:
+	_trib_overlay.visible = false
+	_trib_active = true
+	meditating = true
+	player.set_meditating(true)
+	_trib_wave = 0
+	_trib_timer = 0.4
+	_trib_waves_total = TribulationManager.waves(character)
+	_trib_kinds = TribulationManager.kinds(character)
+	_show_toast("天劫降臨！%s" % "、".join(_trib_kinds))
+	_refresh_hud()
+
+func _spawn_trib_wave() -> void:
+	_trib_wave += 1
+	if _trib_fx: _trib_fx.queue_free()
+	_trib_fx = Node3D.new()
+	_trib_fx.name = "TribulationFX"
+	add_child(_trib_fx)
+	var base := player.position
+	# 烏雲
+	for i in range(7):
+		var a := TAU * i / 7.0
+		_add(_trib_fx, _sphere(1.6), Color(0.16, 0.17, 0.24), base + Vector3(cos(a) * 2.6, 13.0 + (i % 3) * 0.5, sin(a) * 2.6), Vector3(1.4, 0.42, 1.1))
+	_add(_trib_fx, _sphere(2.1), Color(0.10, 0.11, 0.18), base + Vector3(0, 13.6, 0), Vector3(1.5, 0.45, 1.2))
+	# 雷電劈擊（鋸齒光柱）+ 地面光圈
+	var bolt_c := Color(0.75, 0.90, 1.0)
+	if character.get("race", "") == "demon": bolt_c = Color(0.95, 0.55, 1.0)
+	elif character.get("race", "") == "demon_beast": bolt_c = Color(0.65, 1.0, 0.75)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _trib_wave * 7919
+	var pts: Array = []
+	for i in range(6):
+		pts.append(base + Vector3(rng.randf_range(-0.7, 0.7), 12.6 - i * 2.2, rng.randf_range(-0.7, 0.7)))
+	pts.append(base + Vector3(0, 0.4, 0))
+	for i in range(pts.size() - 1):
+		var a3: Vector3 = pts[i]
+		var b3: Vector3 = pts[i + 1]
+		var seg := _add(_trib_fx, _cyl(0.09, 0.13, a3.distance_to(b3), 6), bolt_c, (a3 + b3) * 0.5)
+		seg.look_at_from_position((a3 + b3) * 0.5, b3, Vector3.RIGHT)
+		seg.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 1.5
+	ring.outer_radius = 1.85
+	ring.rings = 36
+	ring.ring_segments = 6
+	_add(_trib_fx, ring, bolt_c, base + Vector3(0, 0.18, 0))
+	var kind: String = _trib_kinds[(_trib_wave - 1) % _trib_kinds.size()]
+	_show_toast("第 %d/%d 波・%s" % [_trib_wave, _trib_waves_total, kind])
+
+func _finish_tribulation() -> void:
+	_trib_active = false
+	if _trib_fx: _trib_fx.queue_free(); _trib_fx = null
+	meditating = false
+	player.set_meditating(false)
+	var r := TribulationManager.resolve(character)
+	if r.get("success", false):
+		_show_toast("渡劫成功！晉升%s，壽元上限 %d 年" % [r["realm"], int(r["lifespan"])])
 		player.build(character)
+		player.set_meditating(false)
 	else:
-		_show_toast("突破失敗，修為損失 %d" % int(r.get("loss", 0)))
+		_show_toast("渡劫失敗，角色死亡")
+		_show_death()
 	_save_now()
 	_refresh_hud()
 
@@ -672,6 +789,14 @@ func _process(delta: float) -> void:
 		_refresh_hud()
 		_update_camera(delta)
 		return
+	if _trib_active:
+		_trib_timer -= delta
+		if _trib_timer <= 0.0:
+			if _trib_wave < _trib_waves_total:
+				_spawn_trib_wave()
+				_trib_timer = float(GameTables.load_tables().get("tribulation", {}).get("wave_interval_seconds", 0.75))
+			else:
+				_finish_tribulation()
 	apply_move(input_direction(), delta)
 	var race_event := RaceTraitManager.tick(character, delta)
 	if bool(race_event.get("backlash", false)):
@@ -697,6 +822,29 @@ func _process(delta: float) -> void:
 		f.position.y = 5.5 + sin(Time.get_ticks_msec() * 0.004 + i * 1.7) * 0.35
 	_update_camera(delta)
 
+## 相機避障：沿玩家頭部→期望相機位置採樣，遇建築/樹木阻擋圈（且低於其高度）
+## 則縮短距離停在障礙前，並抬高至障礙上方，旋轉時不穿屋頂/樹。
+func camera_avoid_position(desired: Vector3) -> Vector3:
+	var origin := player.position + Vector3(0, 1.6, 0)
+	var full := desired - origin
+	var best_t := 1.0
+	for b in blockers:
+		var bp: Vector2 = b["pos"]
+		var radius := float(b["radius"]) + 0.8
+		var height := float(b.get("height", 3.0)) + 0.6
+		var steps := 24
+		for i in range(1, steps + 1):
+			var t := float(i) / float(steps)
+			var pt := origin + full * t
+			if pt.y < height and Vector2(pt.x, pt.z).distance_to(bp) < radius:
+				best_t = minf(best_t, maxf(t - 1.0 / float(steps), 0.18))
+				break
+	var pos := origin + full * best_t
+	if best_t < 1.0:
+		# 停在障礙前仍可能貼近屋簷，適度抬高
+		pos.y = maxf(pos.y, origin.y + 2.2)
+	return pos
+
 func _update_camera(delta: float) -> void:
 	if camera == null or player == null:
 		return
@@ -710,11 +858,11 @@ func _update_camera(delta: float) -> void:
 		camera.fov = 50.0
 	var dist := 12.4 * mult * cam_dist_mult
 	var offset := Vector3(sin(cam_yaw) * cos(cam_pitch), sin(cam_pitch), cos(cam_yaw) * cos(cam_pitch)) * dist
-	var target := player.position + offset
-	# 相機碰撞：目標落入建築/樹木阻擋圈且低於屋頂時抬高，避免穿屋頂
-	for b in blockers:
-		var bp: Vector2 = b["pos"]
-		if Vector2(target.x, target.z).distance_to(bp) < float(b["radius"]) + 0.9:
-			target.y = maxf(target.y, float(b.get("height", 3.0)) + 1.0)
-	camera.position = camera.position.lerp(target, minf(1.0, delta * 6.0)) if delta < 1.0 else target
+	var desired := player.position + offset
+	var target := camera_avoid_position(desired)
+	# 避障縮短距離時直接定位，避免 lerp 過程穿過屋頂/樹木
+	if target.distance_to(desired) > 0.05 or delta >= 1.0:
+		camera.position = target
+	else:
+		camera.position = camera.position.lerp(target, minf(1.0, delta * 6.0))
 	camera.look_at(player.position + Vector3(0, 1.0, 0), Vector3.UP)

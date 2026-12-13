@@ -21,6 +21,7 @@ const SKIN := Color(1.0, 0.85, 0.72)
 
 var data: Dictionary = {}
 var move_speed := 0.0  # 由世界場景設定，驅動走路動畫
+var meditating := false  # 打坐盤腿坐姿
 var _phase := 0.0
 var _time := 0.0
 var _body: Node3D
@@ -33,6 +34,8 @@ var _wing_l: Node3D
 var _wing_r: Node3D
 var _aura_ring: MeshInstance3D
 var _eyes: Array = []
+var _weapon: Node3D
+var _particles: CPUParticles3D
 
 static func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -82,6 +85,8 @@ func build(c: Dictionary) -> void:
 		child.queue_free()
 	_eyes.clear()
 	_tail = null
+	_weapon = null
+	_particles = null
 	_wing_l = null
 	_wing_r = null
 	var race: String = c.get("race", "human")
@@ -134,6 +139,7 @@ func build(c: Dictionary) -> void:
 	elif race == "demon_beast":
 		blade_c = Color(0.92, 0.86, 0.70)
 	var weapon := Node3D.new()
+	_weapon = weapon
 	weapon.name = "Weapon"
 	weapon.position = Vector3(0, -0.44, 0.02)
 	weapon.rotation.x = -0.5
@@ -253,6 +259,7 @@ func build(c: Dictionary) -> void:
 	particles.scale_amount_max = 0.045
 	particles.color = aura_c
 	particles.position = Vector3(0, 0.08, 0)
+	_particles = particles
 	add_child(particles)
 
 	# 名牌
@@ -268,26 +275,42 @@ func build(c: Dictionary) -> void:
 	label.position = Vector3(0, 2.08, 0)
 	add_child(label)
 
+func set_meditating(on: bool) -> void:
+	meditating = on
+	if _weapon:
+		_weapon.visible = not on
+	if _particles:
+		_particles.scale = Vector3.ONE * (1.35 if on else 1.0)
+
 func _process(delta: float) -> void:
 	_time += delta
 	if _body == null:
 		return
-	var walking := move_speed > 0.1
-	if walking:
+	var walking := move_speed > 0.1 and not meditating
+	if meditating:
+		# 盤腿打坐：身體降低、雙腿交叉盤起、雙手結印於腹前、光環呼吸
+		var breathe := sin(_time * 1.6) * 0.018
+		_body.position.y = -0.34 + breathe
+		_body.rotation.z = 0.0
+		_leg_l.rotation = Vector3(-1.25, 0.85, 0.55)
+		_leg_r.rotation = Vector3(-1.25, -0.85, -0.55)
+		_arm_l.rotation = Vector3(-0.95, 0.0, -0.55)
+		_arm_r.rotation = Vector3(-0.95, 0.0, 0.55)
+	elif walking:
 		_phase += delta * (4.0 + move_speed * 1.6)
 		var swing := sin(_phase) * 0.65
-		_arm_l.rotation.x = swing
-		_arm_r.rotation.x = -swing * 0.7
+		_arm_l.rotation = Vector3(swing, 0, -0.35)
+		_arm_r.rotation = Vector3(-swing * 0.7, 0, 0.35)
 		_leg_l.rotation.x = -swing * 0.8
 		_leg_r.rotation.x = swing * 0.8
 		_body.position.y = absf(sin(_phase)) * 0.07
 		_body.rotation.z = sin(_phase) * 0.045
 	else:
 		var breathe := sin(_time * 2.0) * 0.02
-		_arm_l.rotation.x = breathe
-		_arm_r.rotation.x = -breathe
-		_leg_l.rotation.x = 0.0
-		_leg_r.rotation.x = 0.0
+		_arm_l.rotation = Vector3(breathe, 0, -0.35)
+		_arm_r.rotation = Vector3(-breathe, 0, 0.35)
+		_leg_l.rotation = Vector3.ZERO
+		_leg_r.rotation = Vector3.ZERO
 		_body.position.y = breathe * 0.6
 		_body.rotation.z = 0.0
 	if _tail:
@@ -298,7 +321,7 @@ func _process(delta: float) -> void:
 		_wing_r.rotation.z = -flap
 	if _aura_ring:
 		_aura_ring.rotation.y += delta * 0.8
-		var s := 1.0 + sin(_time * 2.4) * 0.05
+		var s := 1.0 + sin(_time * (1.6 if meditating else 2.4)) * (0.14 if meditating else 0.05)
 		_aura_ring.scale = Vector3(s, 1, s)
 	# 眨眼
 	var blink := 0.12 if fmod(_time, 3.4) > 3.28 else 1.0

@@ -1,7 +1,7 @@
 class_name CultivationManager
 extends RefCounted
 ## Phase 3：靈根 / 修煉 / 境界突破。數值全來自 data/tables.json。
-## 天劫接口預留：breakthrough() 回傳 tribulation_strength，Phase 6 接入渡劫判定。
+## Phase 6：breakthrough() 委派 TribulationManager 渡劫判定。
 
 static func _cfg() -> Dictionary:
 	return GameTables.load_tables().get("cultivation", {})
@@ -73,25 +73,5 @@ static func success_chance(c: Dictionary) -> float:
 	return clampf(float(arr[idx]) + (float(c.get("aptitude", 50)) - 50.0) * 0.001, 0.05, 0.99)
 
 static func breakthrough(c: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
-	ensure_fields(c)
-	if not can_breakthrough(c):
-		return {"ok": false, "reason": "修為未滿"}
-	if rng == null:
-		rng = RandomNumberGenerator.new()
-		rng.randomize()
-	var realms: Array = GameTables.load_tables().get("realms", [])
-	var next_idx := int(c["realm_index"]) + 1
-	var next_realm: String = realms[next_idx] if next_idx < realms.size() else "飛升"
-	var chance := success_chance(c)
-	# Phase 6 天劫接口：強度先算出回傳，渡劫成敗屆時取代/疊加此判定
-	var trib := GameTables.tribulation_strength(next_realm, c.get("race", "human"), aptitude_multiplier(c))
-	if rng.randf() <= chance:
-		c["realm_index"] = next_idx
-		c["realm"] = next_realm
-		c["cultivation"] = 0.0
-		return {"ok": true, "success": true, "chance": chance, "realm": next_realm,
-			"tribulation_strength": trib, "lifespan": GameTables.lifespan(c.get("race", "human"), next_idx)}
-	var loss := float(c["cultivation"]) * float(_cfg().get("breakthrough_fail_loss_fraction", 0.3))
-	c["cultivation"] = float(c["cultivation"]) - loss
-	return {"ok": true, "success": false, "chance": chance, "realm": c["realm"],
-		"tribulation_strength": trib, "loss": loss}
+	# Phase 6：突破即渡劫，成敗由 TribulationManager 判定（失敗死亡，不可復活）
+	return TribulationManager.resolve(c, rng)

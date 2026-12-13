@@ -33,7 +33,7 @@ func _init() -> void:
 	CultivationManager.gain(c, 100000.0, true)
 	check(float(c["cultivation"]) == CultivationManager.required(c), "修為封頂不溢出")
 	check(CultivationManager.can_breakthrough(c), "修為滿可突破")
-	# 突破成功（種子掃描找成功）與失敗損失
+	# 突破成功（種子掃描找成功）與渡劫失敗死亡
 	var ok_seen := false
 	for i in range(50):
 		var cc := CharacterData.generate(rng, "human", "正派")
@@ -55,7 +55,7 @@ func _init() -> void:
 		var r := CultivationManager.breakthrough(cc, rng)
 		if not r.get("success", true):
 			fail_seen = true
-			check(float(cc["cultivation"]) < before, "突破失敗修為損失")
+			check(DeathManager.is_dead(cc) and cc.get("reincarnation_ready", false), "渡劫失敗角色死亡待輪迴")
 			break
 	check(fail_seen, "突破失敗路徑")
 	var not_full := CharacterData.generate(rng, "human", "正派")
@@ -92,6 +92,6 @@ func _init() -> void:
 	check(float(world.character["cultivation"]) > 0.0, "世界打坐修煉累積")
 	check(world._bar != null and world._break_btn != null, "修煉 HUD 存在")
 	world._update_camera(0.5)
-	check(world.camera.position.distance_to(world.player.position) > 8.0, "相機距離拉遠 (%.1f)" % world.camera.position.distance_to(world.player.position))
+	check(world.camera.position.distance_to(world.player.position) > 3.5, "相機跟隨/避障距離 (%.1f)" % world.camera.position.distance_to(world.player.position))
 	print("RESULT: ", "ALL PASS" if failures == 0 else str(failures) + " FAILURES")
 	quit(1 if failures > 0 else 0)

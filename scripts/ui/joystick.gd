@@ -1,7 +1,7 @@
 class_name SectJoystick
 extends Control
 ## 虛擬搖桿：mouse_filter=IGNORE + _input 接收觸控（Control 預設 STOP 會吃掉觸控）
-## 長壓中心靜止 0.9 秒進入移動模式（金色），拖曳以手指位移移動位置，放開存檔。
+## 長壓中心靜止 1.2 秒（進度環提示）進入移動模式（金色），拖曳以手指位移移動位置，放開存檔。
 
 const RADIUS := 130.0
 const KNOB := 56.0
@@ -17,7 +17,7 @@ var _press_time := 0.0
 var _press_pos := Vector2.ZERO
 var _moved := 0.0
 var _still_time := 0.0
-const LONG_PRESS_SECONDS := 0.9
+const LONG_PRESS_SECONDS := 1.2
 const LONG_PRESS_MAX_MOVE := 28.0
 const LONG_PRESS_MAX_VECTOR := 0.18
 const LONG_PRESS_CENTER_RADIUS := 70.0
@@ -56,6 +56,7 @@ func _process(delta: float) -> void:
 			_still_time += delta
 		else:
 			_still_time = 0.0
+		queue_redraw()
 		if _still_time >= LONG_PRESS_SECONDS:
 			move_mode = true
 			vector = Vector2.ZERO
@@ -133,5 +134,9 @@ func _draw() -> void:
 	draw_circle(c, RADIUS, base_c)
 	draw_arc(c, RADIUS, 0, TAU, 48, ring_c, 5.0)
 	draw_arc(c, RADIUS * 0.55, 0, TAU, 40, Color(1, 1, 1, 0.25), 3.0)
+	# 長壓進度環：靜止累積時顯示，滿 1.2 秒才進移動模式，避免誤觸無預警
+	if _touch_id != -1 and not move_mode and _still_time > 0.12:
+		var frac := clampf(_still_time / LONG_PRESS_SECONDS, 0.0, 1.0)
+		draw_arc(c, RADIUS + 14.0, -PI / 2.0, -PI / 2.0 + TAU * frac, 48, Color(1.0, 0.82, 0.30, 0.95), 9.0)
 	draw_circle(c + _knob_offset, KNOB, Color(0.95, 0.85, 0.55, 0.90) if move_mode else Color(0.90, 0.93, 1.0, 0.85))
 	draw_arc(c + _knob_offset, KNOB, 0, TAU, 40, ring_c, 4.0)
