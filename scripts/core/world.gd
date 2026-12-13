@@ -262,10 +262,13 @@ func _build_plaza() -> void:
 		_add(self, _box(Vector3(2.4, 0.08, 1.5)), Color(0.76, 0.74, 0.68), Vector3(0, 0.14, 8.5 + i * 1.7))
 	# 宗門大殿（北）+ 兩側建築
 	_building(Vector3(0, 0, -17), 11, 5.2, Color(0.94, 0.90, 0.82), Color(0.10, 0.55, 0.42))
-	_building(Vector3(-13.5, 0, -10), 6.5, 3.6, Color(0.92, 0.86, 0.76), Color(0.12, 0.60, 0.45), 0.5)
-	_building(Vector3(13.5, 0, -10), 6.5, 3.6, Color(0.92, 0.86, 0.76), Color(0.08, 0.50, 0.38), -0.5)
-	_building(Vector3(-16, 0, 3), 5.5, 3.2, Color(0.90, 0.84, 0.74), Color(0.15, 0.58, 0.40), 1.1)
-	_building(Vector3(16, 0, 3), 5.5, 3.2, Color(0.90, 0.84, 0.74), Color(0.10, 0.52, 0.44), -1.1)
+	# 固定建築槽位空地標記（建造依序落入，非隨機）
+	for slot in GameTables.load_tables().get("sect", {}).get("placement_slots", []):
+		var sp := Vector3(float(slot[0]), 0.16, float(slot[1]))
+		var pad := _add(self, _box(Vector3(5.2, 0.10, 4.2)), Color(0.88, 0.82, 0.62, 0.55), sp)
+		pad.name = "BuildSlotPad"
+		var pm := pad.material_override as StandardMaterial3D
+		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	# 山門牌坊（南）
 	for side in [-1.0, 1.0]:
 		_block(Vector3(3.4 * side, 0, 24.5), 0.55, 7.0)
@@ -316,13 +319,6 @@ func _build_scenery() -> void:
 	for i in range(6):
 		_add(self, _box(Vector3(4.2, 0.22, 0.9)), Color(0.80, 0.78, 0.72), Vector3(0, 0.25 + i * 0.34, -19.6 - i * 0.85))
 	# 高台綠瓦建築群
-	_building(Vector3(-14, 2.1, -31), 7.5, 4.0, Color(0.95, 0.91, 0.83), Color(0.08, 0.52, 0.40))
-	_building(Vector3(14, 2.1, -31), 7.5, 4.0, Color(0.95, 0.91, 0.83), Color(0.12, 0.58, 0.42))
-	_building(Vector3(0, 2.1, -34), 10, 5.0, Color(0.96, 0.92, 0.84), Color(0.06, 0.48, 0.38))
-	_building(Vector3(-23, 0, -14), 6, 3.4, Color(0.93, 0.88, 0.78), Color(0.10, 0.55, 0.42), 0.7)
-	_building(Vector3(23, 0, -14), 6, 3.4, Color(0.93, 0.88, 0.78), Color(0.14, 0.60, 0.44), -0.7)
-	_building(Vector3(-29, 0, 8), 5.0, 2.8, Color(0.93, 0.88, 0.78), Color(0.08, 0.50, 0.40), 1.2)
-	_building(Vector3(29, 0, 8), 5.0, 2.8, Color(0.93, 0.88, 0.78), Color(0.12, 0.56, 0.46), -1.2)
 	# 十字石板路（MultiMesh）
 	var slabs: Array = []
 	for i in range(-12, 13):
@@ -1228,12 +1224,12 @@ func _spawn_sect_buildings() -> void:
 		var label := Label3D.new()
 		label.name = "BuildingLabel"
 		label.text = "%s Lv.%d・%s" % [b["name"], lv, app.get("name", "")]
-		label.font_size = 88
-		label.pixel_size = 0.008
+		label.font_size = 56
+		label.pixel_size = 0.005
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.modulate = Color(1, 0.95, 0.80)
 		label.outline_size = 14
-		label.position = Vector3(0, top_y + 1.1, 0)
+		label.position = Vector3(0, top_y + 0.55, 0)
 		node.add_child(label)
 		_sect_nodes[int(b["id"])] = node
 
@@ -1344,7 +1340,7 @@ func _build_sect_overlay(layer: CanvasLayer) -> void:
 func _refresh_sect_overlay() -> void:
 	if _sect_overlay == null: return
 	var info := _sect_overlay.find_child("SectInfo", true, false) as Label
-	if info: info.text = SectManager.resources_text(character) + "\n建築自動生產資源（依遊戲時間）"
+	if info: info.text = SectManager.resources_text(character) + "\n建築槽位為固定位置（廣場金色空地），建造依序落入空槽，非隨機\n建築自動生產資源（依遊戲時間）"
 	for cfg in SectManager.catalog():
 		var type_id := str(cfg["id"])
 		var label := _sect_overlay.find_child("SectLabel_" + type_id, true, false) as Label
@@ -1939,7 +1935,7 @@ func _start_combat(zone_id: String) -> void:
 	_spawn_pet_visual()
 	if player.find_child("PlayerTargetRing", false, false) == null:
 		_target_ring(player, 0.95, Color(0.30, 0.95, 0.90, 0.9), "PlayerTargetRing")
-	_face_actor(player, _enemy_node.position)
+	_face_actor(player, _enemy_node.position, true)
 	_face_actor(_enemy_node, player.position)
 	if is_instance_valid(_pet_node): _face_actor(_pet_node, _enemy_node.position)
 	_refresh_combat_overlay()
@@ -2240,12 +2236,15 @@ func _set_combat_anim_state(state: String) -> void:
 	combat_anim_state = state
 	combat_anim_history.append(state)
 
-func _face_actor(actor: Node3D, target: Vector3) -> void:
+## 角色模型正面為 +Z，look_at 朝 -Z，需轉 PI；怪物/靈獸正面 -Z 不轉。
+func _face_actor(actor: Node3D, target: Vector3, front_plus_z := false) -> void:
 	if actor == null or not is_instance_valid(actor):
 		return
 	var look := Vector3(target.x, actor.position.y, target.z)
 	if actor.position.distance_to(look) > 0.05:
 		actor.look_at(look, Vector3.UP)
+		if front_plus_z:
+			actor.rotate_y(PI)
 
 func _spawn_pet_visual() -> void:
 	if is_instance_valid(_pet_node):
@@ -2328,7 +2327,7 @@ func _animate_dash(actor: Node3D, home: Vector3, toward: Vector3, distance := 1.
 	var dir := toward - home
 	dir.y = 0
 	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
-	_face_actor(actor, toward)
+	_face_actor(actor, toward, actor == player)
 	var tw := create_tween()
 	tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(actor, "position", home + dir * distance + Vector3(0, 0.22, 0), 0.20)
