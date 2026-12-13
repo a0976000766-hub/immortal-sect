@@ -57,6 +57,16 @@ var _battle: Dictionary = {}
 var _enemy_node: Node3D
 var _damage_labels: Array = []
 var _doll_preview: ChibiCharacter
+var _last_combat_zone := "wild"
+var _combat_result_text := ""
+var combat_animating := false
+var combat_anim_state := "idle"
+var combat_anim_history: Array = []
+var _combat_settlement_ready := false
+var _pet_node: Node3D
+var _player_combat_home := Vector3.ZERO
+var _enemy_combat_home := Vector3.ZERO
+var _pet_combat_home := Vector3.ZERO
 
 static func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -469,42 +479,62 @@ func _build_hud() -> void:
 		get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	layer.add_child(back)
 	var sect_btn := Button.new()
+	sect_btn.name = "SectEntryButton"
 	sect_btn.text = "宗門建設"
 	sect_btn.custom_minimum_size = Vector2(240, 80)
 	sect_btn.add_theme_font_size_override("font_size", 32)
 	sect_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	sect_btn.position = Vector2(24, -452)
 	sect_btn.pressed.connect(func() -> void:
-		_refresh_sect_overlay()
-		_sect_overlay.visible = true)
+		if _sect_overlay.visible:
+			_sect_overlay.visible = false
+		else:
+			_refresh_sect_overlay()
+			_sect_overlay.visible = true)
 	layer.add_child(sect_btn)
 	var explore_btn := Button.new()
+	explore_btn.name = "ExploreEntryButton"
 	explore_btn.text = "外出探索"
 	explore_btn.custom_minimum_size = Vector2(240, 80)
 	explore_btn.add_theme_font_size_override("font_size", 32)
 	explore_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	explore_btn.position = Vector2(24, -544)
 	explore_btn.pressed.connect(func() -> void:
-		_refresh_explore_overlay()
-		_explore_overlay.visible = true)
+		if _explore_overlay.visible:
+			_explore_overlay.visible = false
+		else:
+			_refresh_explore_overlay()
+			_explore_overlay.visible = true)
 	layer.add_child(explore_btn)
 	var combat_btn := Button.new()
+	combat_btn.name = "CombatEntryButton"
 	combat_btn.text = "挑戰妖獸"
 	combat_btn.custom_minimum_size = Vector2(240, 80)
 	combat_btn.add_theme_font_size_override("font_size", 32)
 	combat_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	combat_btn.position = Vector2(24, -636)
-	combat_btn.pressed.connect(func() -> void: _start_combat(str(ExplorationManager.ensure_fields(character).get("zone", "wild"))))
+	combat_btn.pressed.connect(func() -> void:
+		if _combat_overlay.visible:
+			_combat_overlay.visible = false
+		elif not _battle.is_empty():
+			_refresh_combat_overlay()
+			_combat_overlay.visible = true
+		else:
+			_start_combat(str(ExplorationManager.ensure_fields(character).get("zone", "wild"))))
 	layer.add_child(combat_btn)
 	var inv_btn := Button.new()
+	inv_btn.name = "InventoryEntryButton"
 	inv_btn.text = "背包裝備"
 	inv_btn.custom_minimum_size = Vector2(240, 80)
 	inv_btn.add_theme_font_size_override("font_size", 32)
 	inv_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	inv_btn.position = Vector2(24, -728)
 	inv_btn.pressed.connect(func() -> void:
-		_refresh_inventory_overlay()
-		_inventory_overlay.visible = true)
+		if _inventory_overlay.visible:
+			_inventory_overlay.visible = false
+		else:
+			_refresh_inventory_overlay()
+			_inventory_overlay.visible = true)
 	layer.add_child(inv_btn)
 	joystick = SectJoystick.new()
 	layer.add_child(joystick)
@@ -948,6 +978,7 @@ func _finish_tribulation() -> void:
 	if _trib_fx: _trib_fx.queue_free(); _trib_fx = null
 	meditating = false
 	player.set_meditating(false)
+	player.set_name_visible(false)
 	var r := TribulationManager.resolve(character)
 	if r.get("success", false):
 		var quench: Dictionary = r.get("quench", {})
@@ -1159,40 +1190,73 @@ func _spawn_sect_buildings() -> void:
 		_sect_nodes[int(b["id"])] = node
 
 func _panel_overlay(layer: CanvasLayer, title_text: String) -> VBoxContainer:
+	# 全屏背景遮罩：點面板外背景即可關閉，層級在 HUD 之上、面板之下
+	var dim := ColorRect.new()
+	dim.name = "PanelDim_" + title_text
+	dim.color = Color(0.0, 0.0, 0.0, 0.28)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.visible = false
+	dim.z_index = 190
+	layer.add_child(dim)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _hud_panel_style(0.97))
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -470
-	panel.offset_right = 470
-	panel.offset_top = -620
-	panel.offset_bottom = 620
+	panel.name = "PanelOverlay"
+	panel.add_theme_stylebox_override("panel", _hud_panel_style(0.98))
+	# 固定安全邊距：標題/關閉永遠在畫面內，不被 HUD 或頂部遮住（直式/橫式皆然）
+	panel.anchor_left = 0.035
+	panel.anchor_right = 0.965
+	panel.anchor_top = 0.035
+	panel.anchor_bottom = 0.965
+	panel.offset_left = 0
+	panel.offset_right = 0
+	panel.offset_top = 0
+	panel.offset_bottom = 0
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.visible = false
-	panel.z_index = 110
+	panel.z_index = 200
 	layer.add_child(panel)
+	dim.gui_input.connect(func(event: InputEvent) -> void:
+		if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+			panel.visible = false)
+	panel.visibility_changed.connect(func() -> void: dim.visible = panel.visible)
+	var root_box := VBoxContainer.new()
+	root_box.add_theme_constant_override("separation", 12)
+	panel.add_child(root_box)
+	var header := HBoxContainer.new()
+	header.name = "PanelHeader"
+	header.custom_minimum_size = Vector2(0, 92)
+	header.add_theme_constant_override("separation", 18)
+	root_box.add_child(header)
+	var title := Label.new()
+	title.name = "PanelTitle"
+	title.text = title_text
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 56)
+	title.add_theme_color_override("font_color", Color(0.98, 0.86, 0.52))
+	header.add_child(title)
+	var close := Button.new()
+	close.name = "PanelCloseButton"
+	close.text = "關閉"
+	close.custom_minimum_size = Vector2(220, 88)
+	close.add_theme_font_size_override("font_size", 36)
+	close.pressed.connect(func() -> void: panel.visible = false)
+	header.add_child(close)
 	var scroll := ScrollContainer.new()
-	panel.add_child(scroll)
+	scroll.name = "PanelScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_box.add_child(scroll)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 12)
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(vbox)
-	var title := Label.new()
-	title.text = title_text
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 52)
-	title.add_theme_color_override("font_color", Color(0.98, 0.86, 0.52))
-	vbox.add_child(title)
-	var close := Button.new()
-	close.text = "關閉"
-	close.custom_minimum_size = Vector2(300, 68)
-	close.add_theme_font_size_override("font_size", 30)
-	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close.pressed.connect(func() -> void: panel.visible = false)
-	vbox.add_child(close)
+	vbox.set_meta("panel", panel)
 	return vbox
 
 func _build_sect_overlay(layer: CanvasLayer) -> void:
 	var vbox := _panel_overlay(layer, "宗門建設")
-	_sect_overlay = vbox.get_parent().get_parent() as PanelContainer
+	_sect_overlay = vbox.get_meta("panel") as PanelContainer
 	var info := Label.new()
 	info.name = "SectInfo"
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1256,7 +1320,7 @@ func _sect_action(action: String, type_id: String) -> void:
 
 func _build_explore_overlay(layer: CanvasLayer) -> void:
 	var vbox := _panel_overlay(layer, "外出探索")
-	_explore_overlay = vbox.get_parent().get_parent() as PanelContainer
+	_explore_overlay = vbox.get_meta("panel") as PanelContainer
 	var info := Label.new()
 	info.name = "ExploreInfo"
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1372,7 +1436,8 @@ func _process(delta: float) -> void:
 				_trib_timer = float(_trib_tier.get("wave_interval_seconds", 0.2))
 			else:
 				_finish_tribulation()
-	apply_move(input_direction(), delta)
+	if _combat_overlay == null or not _combat_overlay.visible:
+		apply_move(input_direction(), delta)
 	var race_event := RaceTraitManager.tick(character, delta)
 	if bool(race_event.get("backlash", false)):
 		_was_demonized = false
@@ -1434,19 +1499,28 @@ func _update_camera(delta: float) -> void:
 		camera.fov = 50.0
 	var dist := 12.4 * mult * cam_dist_mult
 	var offset := Vector3(sin(cam_yaw) * cos(cam_pitch), sin(cam_pitch), cos(cam_yaw) * cos(cam_pitch)) * dist
-	var desired := player.position + offset
+	var focus := player.position
+	if _combat_overlay != null and _combat_overlay.visible and is_instance_valid(_enemy_node):
+		focus = (player.position + _enemy_node.position) * 0.5
+	var in_combat := focus != player.position
+	var desired := focus + offset * (1.08 if in_combat else 1.0)
+	if in_combat:
+		# 戰鬥角色往畫面上半部推，避免被下半部戰鬥面板遮住
+		desired.y += 1.6
 	var target := camera_avoid_position(desired)
 	# 避障縮短距離時直接定位，避免 lerp 過程穿過屋頂/樹木
-	if target.distance_to(desired) > 0.05 or delta >= 1.0:
+	if in_combat or target.distance_to(desired) > 0.05 or delta >= 1.0:
 		camera.position = target
 	else:
 		camera.position = camera.position.lerp(target, minf(1.0, delta * 6.0))
-	camera.look_at(player.position + Vector3(0, 1.0, 0), Vector3.UP)
+	camera.look_at(focus + Vector3(0, -0.9 if in_combat else 1.0, 0), Vector3.UP)
 
 # ---------- Phase 9：戰鬥 / 背包裝備寵物 ----------
 func _build_combat_overlay(layer: CanvasLayer) -> void:
 	var vbox := _panel_overlay(layer, "妖獸戰鬥")
-	_combat_overlay = vbox.get_parent().get_parent() as PanelContainer
+	_combat_overlay = vbox.get_meta("panel") as PanelContainer
+	# 戰鬥面板只佔下半部，上方保留 3D 對峙/動畫畫面
+	_combat_overlay.anchor_top = 0.52
 	var info := Label.new()
 	info.name = "CombatInfo"
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1454,6 +1528,34 @@ func _build_combat_overlay(layer: CanvasLayer) -> void:
 	info.add_theme_font_size_override("font_size", 32)
 	info.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
 	vbox.add_child(info)
+	var result := Label.new()
+	result.name = "CombatResult"
+	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	result.add_theme_font_size_override("font_size", 40)
+	result.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
+	result.visible = false
+	vbox.add_child(result)
+	var settle_row := HBoxContainer.new()
+	settle_row.name = "CombatSettlementRow"
+	settle_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	settle_row.add_theme_constant_override("separation", 24)
+	settle_row.visible = false
+	vbox.add_child(settle_row)
+	var rematch_btn := Button.new()
+	rematch_btn.name = "CombatRematchButton"
+	rematch_btn.text = "再戰一場"
+	rematch_btn.custom_minimum_size = Vector2(360, 92)
+	rematch_btn.add_theme_font_size_override("font_size", 38)
+	rematch_btn.pressed.connect(_combat_rematch)
+	settle_row.add_child(rematch_btn)
+	var settle_close := Button.new()
+	settle_close.name = "CombatCloseButton"
+	settle_close.text = "關閉結算"
+	settle_close.custom_minimum_size = Vector2(360, 92)
+	settle_close.add_theme_font_size_override("font_size", 38)
+	settle_close.pressed.connect(_close_combat_settlement)
+	settle_row.add_child(settle_close)
 	for skill in CombatManager.skills():
 		var sid := str(skill["id"])
 		var btn := Button.new()
@@ -1481,6 +1583,7 @@ func _build_combat_overlay(layer: CanvasLayer) -> void:
 	capture_btn.pressed.connect(_combat_capture)
 	vbox.add_child(capture_btn)
 	var flee_btn := Button.new()
+	flee_btn.name = "FleeButton"
 	flee_btn.text = "逃離戰鬥"
 	flee_btn.custom_minimum_size = Vector2(700, 72)
 	flee_btn.add_theme_font_size_override("font_size", 32)
@@ -1494,7 +1597,22 @@ func _start_combat(zone_id: String) -> void:
 		_show_toast(str(r.get("reason", "無法戰鬥")))
 		return
 	_battle = r
+	_last_combat_zone = zone_id
+	_combat_result_text = ""
+	_combat_settlement_ready = false
+	combat_animating = false
+	_set_combat_anim_state("confrontation")
+	meditating = false
+	player.set_meditating(false)
+	player.set_name_visible(false)
+	player.rotation = Vector3.ZERO
+	player.scale = Vector3.ONE * 1.69
+	_player_combat_home = player.position
 	_spawn_enemy_visual()
+	_spawn_pet_visual()
+	_face_actor(player, _enemy_node.position)
+	_face_actor(_enemy_node, player.position)
+	if is_instance_valid(_pet_node): _face_actor(_pet_node, _enemy_node.position)
 	_refresh_combat_overlay()
 	_combat_overlay.visible = true
 	_show_toast("遭遇【%s】！" % _battle["monster"].get("name", "妖獸"))
@@ -1503,7 +1621,10 @@ func _spawn_enemy_visual() -> void:
 	if is_instance_valid(_enemy_node):
 		_enemy_node.queue_free()
 	_enemy_node = Node3D.new()
-	_enemy_node.position = player.position + Vector3(2.6, 0, -1.2)
+	var cam_dir := Vector3(sin(cam_yaw), 0, cos(cam_yaw)).normalized()
+	var side_dir := Vector3(cam_dir.z, 0, -cam_dir.x)
+	_enemy_node.position = player.position - cam_dir * 3.8 + side_dir * 1.65
+	_enemy_combat_home = _enemy_node.position
 	add_child(_enemy_node)
 	var boss := bool(_battle.get("monster", {}).get("boss", false))
 	var body_c := Color(0.75, 0.25, 0.30) if boss else Color(0.45, 0.55, 0.35)
@@ -1516,8 +1637,8 @@ func _spawn_enemy_visual() -> void:
 		_add(_enemy_node, _sphere(0.09), Color(1, 0.25, 0.2), Vector3(sx * 0.16 * sc, 1.52 * sc, -0.36 * sc))
 	var name_label := Label3D.new()
 	name_label.text = str(_battle.get("monster", {}).get("name", "妖獸"))
-	name_label.font_size = 96
-	name_label.pixel_size = 0.006
+	name_label.font_size = 72
+	name_label.pixel_size = 0.005
 	name_label.modulate = Color(1, 0.55, 0.45)
 	name_label.outline_size = 18
 	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -1554,6 +1675,17 @@ func _refresh_combat_overlay() -> void:
 			"　護盾 %d" % int(_battle.get("shield", 0)) if int(_battle.get("shield", 0)) > 0 else "",
 			"%s Lv.%d" % [pet.get("name", ""), int(pet.get("level", 1))] if not pet.is_empty() else "無",
 			"\n".join(log_lines)]
+	var finished := bool(_battle.get("finished", false))
+	var result := _combat_overlay.find_child("CombatResult", true, false) as Label
+	if result:
+		result.visible = finished and _combat_settlement_ready
+		result.text = _combat_result_text if _combat_result_text != "" else ("戰鬥勝利！" if _battle.get("victory", false) else "戰鬥結束")
+	var settle_row := _combat_overlay.find_child("CombatSettlementRow", true, false) as HBoxContainer
+	if settle_row: settle_row.visible = finished and _combat_settlement_ready
+	var flee := _combat_overlay.find_child("FleeButton", true, false) as Button
+	if flee: flee.disabled = finished or combat_animating
+	var header_close := _combat_overlay.find_child("PanelCloseButton", true, false) as Button
+	if header_close: header_close.disabled = false
 	for skill in CombatManager.skills():
 		var btn := _combat_overlay.find_child("Skill_" + str(skill["id"]), true, false) as Button
 		if btn:
@@ -1561,29 +1693,21 @@ func _refresh_combat_overlay() -> void:
 			var locked := int(character.get("realm_index", 0)) < int(skill.get("min_realm", 0))
 			btn.text = "%s（靈力%d%s）%s" % [skill["name"], int(skill.get("mp_cost", 0)),
 				"・冷卻%d" % cd if cd > 0 else "", "・未習得" if locked else ""]
-			btn.disabled = _battle.get("finished", false) or cd > 0 or locked or int(_battle["player_mp"]) < int(skill.get("mp_cost", 0))
+			btn.disabled = combat_animating or _battle.get("finished", false) or cd > 0 or locked or int(_battle["player_mp"]) < int(skill.get("mp_cost", 0))
 	for item in InventoryManager.item_catalog():
 		var btn := _combat_overlay.find_child("Item_" + str(item["id"]), true, false) as Button
 		if btn:
 			btn.text = "%s ×%d（%s）" % [item["name"], InventoryManager.item_count(character, str(item["id"])), item.get("desc", "")]
-			btn.disabled = _battle.get("finished", false) or InventoryManager.item_count(character, str(item["id"])) <= 0
+			btn.disabled = combat_animating or _battle.get("finished", false) or InventoryManager.item_count(character, str(item["id"])) <= 0
 	var cap := _combat_overlay.find_child("CaptureBtn", true, false) as Button
 	if cap:
 		cap.text = "捕捉靈獸（成功率 %d%%）" % int(round(CombatManager.capture_chance(character, _battle) * 100.0))
-		cap.disabled = _battle.get("finished", false)
+		cap.disabled = combat_animating or _battle.get("finished", false)
 
 func _combat_events(r: Dictionary) -> void:
 	if not r.get("ok", false):
 		_show_toast(str(r.get("reason", "無法行動")))
 		return
-	for e in r.get("events", []):
-		if int(e.get("damage", 0)) > 0:
-			var at_enemy := str(e.get("type", "")) != "enemy_attack"
-			_spawn_damage_number("-%d" % int(e["damage"]),
-				Color.html(str(e.get("color", "#ffdd55"))) if e.has("color") else Color(1, 0.85, 0.35), at_enemy)
-		elif int(e.get("amount", 0)) > 0:
-			_spawn_damage_number("+%d" % int(e["amount"]), Color(0.55, 1, 0.65), false)
-		_show_toast(str(e.get("text", "")))
 	if _battle.get("finished", false):
 		var rewards: Dictionary = _battle.get("rewards", {})
 		var lines: Array = []
@@ -1603,37 +1727,384 @@ func _combat_events(r: Dictionary) -> void:
 				lines.append("掉落背包【%s】！空間 %d" % [rewards["backpack"].get("name", ""), int(rewards["backpack"].get("capacity_after", 0))])
 		else:
 			lines.append("戰鬥失敗，修為損失 %d" % int(rewards.get("cultivation_loss", 0)))
-		_show_toast("　".join(lines))
+		_combat_result_text = "\n".join(lines)
+	# 回合邏輯已結算數值，但畫面依序播放動畫，播完才顯示結算
+	_play_combat_animation(r.get("events", []))
+
+func _combat_skill(skill_id: String) -> void:
+	if combat_animating or _battle.is_empty() or _battle.get("finished", false): return
+	_combat_events(CombatManager.use_skill(character, _battle, skill_id))
+
+func _combat_item(item_id: String) -> void:
+	if combat_animating or _battle.is_empty() or _battle.get("finished", false): return
+	_combat_events(CombatManager.use_item(character, _battle, item_id))
+
+func _combat_capture() -> void:
+	if combat_animating or _battle.is_empty() or _battle.get("finished", false): return
+	_combat_events(CombatManager.capture(character, _battle))
+
+func _close_combat_settlement() -> void:
+	if combat_animating: return
+	_combat_overlay.visible = false
+	_battle = {}
+	_combat_result_text = ""
+	_combat_settlement_ready = false
+	_set_combat_anim_state("idle")
+	player.rotation = Vector3.ZERO
+	player.set_name_visible(true)
+	player.position = _player_combat_home
+	if is_instance_valid(_pet_node):
+		_pet_node.queue_free()
+		_pet_node = null
+	_refresh_hud()
+
+func _combat_rematch() -> void:
+	_start_combat(_last_combat_zone)
+
+func _combat_flee() -> void:
+	if combat_animating or _battle.is_empty() or _battle.get("finished", false): return
+	var r := CombatManager.flee(character, _battle)
+	if r.get("ok", false):
+		combat_animating = true
+		_set_combat_anim_state("flee")
+		_refresh_combat_overlay()
+		_show_toast("成功逃離戰鬥")
+		await _animate_dash(player, _player_combat_home, _player_combat_home + Vector3(2.5, 0, 2.5), 1.8)
 		if is_instance_valid(_enemy_node):
 			_enemy_node.queue_free()
 			_enemy_node = null
+		if is_instance_valid(_pet_node):
+			_pet_node.queue_free()
+			_pet_node = null
+		player.rotation = Vector3.ZERO
+		player.set_name_visible(true)
+		_combat_overlay.visible = false
+		_battle = {}
+		combat_animating = false
+		_set_combat_anim_state("idle")
+		_save_now()
+		_refresh_hud()
+
+# ---------- 3D 戰鬥動畫（回合邏輯先算，動畫依序播放後才結算顯示） ----------
+func _set_combat_anim_state(state: String) -> void:
+	combat_anim_state = state
+	combat_anim_history.append(state)
+
+func _face_actor(actor: Node3D, target: Vector3) -> void:
+	if actor == null or not is_instance_valid(actor):
+		return
+	var look := Vector3(target.x, actor.position.y, target.z)
+	if actor.position.distance_to(look) > 0.05:
+		actor.look_at(look, Vector3.UP)
+
+func _spawn_pet_visual() -> void:
+	if is_instance_valid(_pet_node):
+		_pet_node.queue_free()
+		_pet_node = null
+	var pet := InventoryManager.active_pet(character)
+	if pet.is_empty():
+		return
+	_pet_node = Node3D.new()
+	_pet_node.name = "CombatPet"
+	var cam_dir := Vector3(sin(cam_yaw), 0, cos(cam_yaw)).normalized()
+	var side_dir := Vector3(cam_dir.z, 0, -cam_dir.x)
+	_pet_node.position = player.position + side_dir * 1.35 + cam_dir * 0.35
+	_pet_combat_home = _pet_node.position
+	add_child(_pet_node)
+	_add(_pet_node, _sphere(0.42), Color(0.95, 0.72, 0.35), Vector3(0, 0.55, 0))
+	_add(_pet_node, _sphere(0.30), Color(1.0, 0.85, 0.50), Vector3(0, 1.02, 0))
+	for sx in [-1.0, 1.0]:
+		_add(_pet_node, _cyl(0.02, 0.11, 0.42, 8), Color(0.95, 0.72, 0.35),
+			Vector3(sx * 0.20, 1.38, 0), Vector3.ONE, Vector3(0, 0, sx * -0.35))
+		_add(_pet_node, _sphere(0.055), Color(0.10, 0.10, 0.12), Vector3(sx * 0.11, 1.06, -0.27))
+	var label := Label3D.new()
+	label.text = str(pet.get("name", "靈獸"))
+	label.font_size = 80
+	label.pixel_size = 0.005
+	label.modulate = Color(1.0, 0.88, 0.45)
+	label.outline_size = 16
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position = Vector3(0, 1.85, 0)
+	_pet_node.add_child(label)
+
+func _combat_particles(pos: Vector3, color: Color, amount := 28, speed := 2.4) -> void:
+	var pp := CPUParticles3D.new()
+	pp.name = "CombatFxParticles"
+	pp.amount = amount
+	pp.lifetime = 0.75
+	pp.one_shot = true
+	pp.explosiveness = 0.92
+	pp.direction = Vector3.UP
+	pp.spread = 72.0
+	pp.initial_velocity_min = speed * 0.55
+	pp.initial_velocity_max = speed
+	pp.gravity = Vector3(0, -1.2, 0)
+	pp.scale_amount_min = 0.035
+	pp.scale_amount_max = 0.085
+	pp.color = color
+	pp.position = pos
+	add_child(pp)
+	pp.emitting = true
+	var tw := create_tween()
+	tw.tween_interval(1.0)
+	tw.tween_callback(pp.queue_free)
+
+func _flash_actor(actor: Node3D, color: Color) -> void:
+	if actor == null or not is_instance_valid(actor):
+		return
+	var meshes: Array = []
+	for n in actor.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var mat := mi.material_override as StandardMaterial3D
+		if mat == null:
+			continue
+		if not mi.has_meta("combat_orig_color"):
+			mi.set_meta("combat_orig_color", mat.albedo_color)
+		meshes.append(mi)
+		mat.albedo_color = color
+	var tw := create_tween()
+	tw.tween_interval(0.16)
+	tw.tween_callback(func() -> void:
+		for mi in meshes:
+			if is_instance_valid(mi):
+				var mat := (mi as MeshInstance3D).material_override as StandardMaterial3D
+				if mat:
+					mat.albedo_color = mi.get_meta("combat_orig_color"))
+
+func _animate_dash(actor: Node3D, home: Vector3, toward: Vector3, distance := 1.55) -> void:
+	if actor == null or not is_instance_valid(actor):
+		return
+	var dir := toward - home
+	dir.y = 0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	_face_actor(actor, toward)
+	var tw := create_tween()
+	tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(actor, "position", home + dir * distance + Vector3(0, 0.22, 0), 0.20)
+	tw.tween_property(actor, "position", home, 0.24)
+	await tw.finished
+
+func _animate_hit(actor: Node3D, home: Vector3, away_from: Vector3, damage: int, color: Color, at_enemy: bool) -> void:
+	_set_combat_anim_state("hit_reaction")
+	if actor == null or not is_instance_valid(actor):
+		return
+	_flash_actor(actor, Color(1, 0.28, 0.22))
+	_spawn_damage_number("-%d" % damage, color, at_enemy)
+	_combat_particles(actor.position + Vector3(0, 1.15, 0), color, 22, 2.0)
+	var dir := home - away_from
+	dir.y = 0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.BACK
+	var base_scale := actor.scale
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(actor, "position", home + dir * 0.48, 0.13)
+	tw.tween_property(actor, "scale", base_scale * 1.10, 0.13)
+	await tw.finished
+	var back := create_tween()
+	back.set_parallel(true)
+	back.tween_property(actor, "position", home, 0.22)
+	back.tween_property(actor, "scale", base_scale, 0.22)
+	await back.finished
+
+func _spawn_projectile(kind: String, color: Color, from_pos: Vector3, to_pos: Vector3) -> void:
+	_set_combat_anim_state("skill_fx")
+	var fx := Node3D.new()
+	fx.name = "CombatProjectile_" + kind
+	fx.position = from_pos + Vector3(0, 1.25, 0)
+	add_child(fx)
+	if kind == "sword_qi":
+		_add(fx, _box(Vector3(0.10, 0.10, 1.55)), color, Vector3.ZERO)
+		_add(fx, _cyl(0.01, 0.13, 0.55, 10), Color(1, 1, 1), Vector3(0, 0, -1.0), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		for sx in [-1.0, 1.0]:
+			_add(fx, _box(Vector3(0.07, 0.07, 1.05)), color.lightened(0.25), Vector3(sx * 0.38, 0.18, 0.22))
+	elif kind == "frost":
+		for i in range(5):
+			_add(fx, _cyl(0.01, 0.16, 0.85, 6), color,
+				Vector3((float(i) - 2.0) * 0.22, absf(float(i) - 2.0) * -0.08, 0),
+				Vector3.ONE, Vector3(PI / 2, 0, (float(i) - 2.0) * 0.16))
+	elif kind in ["fire_talisman", "thunder_talisman", "talisman"]:
+		_add(fx, _box(Vector3(0.42, 0.72, 0.05)), Color(1.0, 0.82, 0.35), Vector3.ZERO)
+		_add(fx, _box(Vector3(0.28, 0.52, 0.06)), color, Vector3(0, 0, -0.01))
+	else:
+		_add(fx, _sphere(0.34), color, Vector3.ZERO)
+		_add(fx, _sphere(0.22), Color(1, 0.92, 0.55), Vector3(0, 0, -0.18))
+	var target := to_pos + Vector3(0, 1.05, 0)
+	fx.look_at(target, Vector3.UP)
+	var tw := create_tween()
+	tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(fx, "position", target, 0.34)
+	tw.parallel().tween_property(fx, "rotation:z", TAU * 2.0, 0.34)
+	await tw.finished
+	_combat_particles(target, color, 36, 3.0)
+	fx.queue_free()
+
+func _animate_thunder(color: Color) -> void:
+	_set_combat_anim_state("skill_fx")
+	if not is_instance_valid(_enemy_node):
+		return
+	var bolts: Array = []
+	for i in range(5):
+		var bolt := Node3D.new()
+		bolt.name = "CombatThunderBolt"
+		bolt.position = _enemy_node.position + Vector3((float(i) - 2.0) * 0.28, 4.6, (i % 2) * 0.18 - 0.09)
+		add_child(bolt)
+		bolts.append(bolt)
+		for j in range(5):
+			_add(bolt, _box(Vector3(0.13, 1.05, 0.13)), color,
+				Vector3(sin(float(j) * 1.7 + i) * 0.22, -float(j) * 0.92, 0),
+				Vector3.ONE, Vector3(0, 0, sin(float(j) + i) * 0.42))
+	_flash_actor(_enemy_node, Color(1, 0.95, 1))
+	_combat_particles(_enemy_node.position + Vector3(0, 1.2, 0), color, 44, 3.4)
+	await get_tree().create_timer(0.38).timeout
+	for b in bolts:
+		if is_instance_valid(b):
+			b.queue_free()
+
+func _animate_aura(color: Color, shield: bool) -> void:
+	_set_combat_anim_state("skill_fx")
+	var ring := MeshInstance3D.new()
+	ring.name = "CombatAura"
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.82
+	torus.outer_radius = 0.96
+	torus.rings = 40
+	torus.ring_segments = 8
+	ring.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.82)
+	mat.emission_enabled = true
+	mat.emission = color
+	ring.material_override = mat
+	ring.position = player.position + Vector3(0, 1.0 if shield else 0.28, 0)
+	if shield:
+		ring.rotation.x = PI / 2
+	add_child(ring)
+	_combat_particles(player.position + Vector3(0, 0.8, 0), color, 30, 1.8)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(ring, "scale", Vector3.ONE * 1.75, 0.48)
+	tw.tween_property(ring, "position:y", ring.position.y + (0.15 if shield else 1.35), 0.48)
+	await tw.finished
+	ring.queue_free()
+
+func _animate_enemy_death(captured: bool) -> void:
+	_set_combat_anim_state("capture" if captured else "enemy_death")
+	if not is_instance_valid(_enemy_node):
+		return
+	_combat_particles(_enemy_node.position + Vector3(0, 1.1, 0),
+		Color(0.65, 0.95, 1.0) if captured else Color(1.0, 0.72, 0.35), 52, 3.2)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(_enemy_node, "scale", Vector3.ONE * 0.03, 0.62)
+	tw.tween_property(_enemy_node, "position", player.position + Vector3(0, 1.45, 0) if captured else _enemy_combat_home + Vector3(0, 1.25, 0), 0.62)
+	tw.tween_property(_enemy_node, "rotation:y", _enemy_node.rotation.y + TAU * 2.0, 0.62)
+	await tw.finished
+	if is_instance_valid(_enemy_node):
+		_enemy_node.queue_free()
+		_enemy_node = null
+
+func _animate_victory_celebration() -> void:
+	_set_combat_anim_state("victory_celebration")
+	if is_instance_valid(_pet_node):
+		var pet_tw := create_tween()
+		pet_tw.tween_property(_pet_node, "position:y", _pet_combat_home.y + 0.75, 0.28)
+		pet_tw.tween_property(_pet_node, "position:y", _pet_combat_home.y, 0.30)
+	_combat_particles(player.position + Vector3(0, 2.3, 0), Color(1.0, 0.82, 0.30), 56, 3.4)
+	_combat_particles(player.position + Vector3(0, 1.7, 0), Color(0.45, 0.95, 0.85), 40, 2.8)
+	var start_y := _player_combat_home.y
+	var start_rot := player.rotation.y
+	var tw := create_tween()
+	tw.tween_property(player, "position:y", start_y + 0.95, 0.30)
+	tw.parallel().tween_property(player, "rotation:y", start_rot + TAU, 0.62)
+	tw.tween_property(player, "position:y", start_y, 0.32)
+	await tw.finished
+	player.position = _player_combat_home
+	player.rotation = Vector3(0, start_rot, 0)
+
+func _animate_event(e: Dictionary) -> void:
+	var typ := str(e.get("type", ""))
+	_show_toast(str(e.get("text", "")))
+	var color := Color.html(str(e.get("color", "#ffdd55"))) if e.has("color") else Color(1, 0.85, 0.35)
+	if typ == "skill":
+		_set_combat_anim_state("player_attack")
+		var sid := str(e.get("skill_id", ""))
+		if sid == "sword_qi":
+			await _animate_dash(player, _player_combat_home, _enemy_combat_home, 1.25)
+			await _spawn_projectile(sid, color, player.position, _enemy_combat_home)
+		elif sid == "thunder":
+			await _animate_thunder(color)
+		else:
+			await _spawn_projectile(sid, color, player.position, _enemy_combat_home)
+		await _animate_hit(_enemy_node, _enemy_combat_home, _player_combat_home, int(e.get("damage", 0)), color, true)
+	elif typ == "talisman":
+		_set_combat_anim_state("player_attack")
+		var iid := str(e.get("item_id", "talisman"))
+		if iid == "thunder_talisman":
+			await _animate_thunder(color)
+		else:
+			await _spawn_projectile(iid, color, player.position, _enemy_combat_home)
+		await _animate_hit(_enemy_node, _enemy_combat_home, _player_combat_home, int(e.get("damage", 0)), color, true)
+	elif typ in ["heal", "shield", "mp", "cultivation"]:
+		await _animate_aura(color if e.has("color") else Color(0.55, 1, 0.65), typ == "shield")
+		if int(e.get("amount", 0)) > 0:
+			_spawn_damage_number("+%d" % int(e["amount"]), Color(0.55, 1, 0.65), false)
+	elif typ == "pet_attack":
+		_set_combat_anim_state("pet_attack")
+		if not is_instance_valid(_pet_node):
+			_spawn_pet_visual()
+		if is_instance_valid(_pet_node):
+			await _animate_dash(_pet_node, _pet_combat_home, _enemy_combat_home, 1.85)
+		await _animate_hit(_enemy_node, _enemy_combat_home, _pet_combat_home, int(e.get("damage", 0)), Color(1.0, 0.78, 0.35), true)
+	elif typ == "enemy_attack":
+		_set_combat_anim_state("enemy_attack")
+		if is_instance_valid(_enemy_node):
+			await _animate_dash(_enemy_node, _enemy_combat_home, _player_combat_home, 1.75)
+		await _animate_hit(player, _player_combat_home, _enemy_combat_home, int(e.get("damage", 0)), Color(1, 0.42, 0.35), false)
+	elif typ == "capture":
+		await _animate_enemy_death(true)
+		if not is_instance_valid(_pet_node):
+			_spawn_pet_visual()
+	elif typ == "capture_fail":
+		_set_combat_anim_state("capture_fail")
+		await _animate_aura(Color(1.0, 0.82, 0.35), true)
+		if is_instance_valid(_enemy_node):
+			await _animate_dash(_enemy_node, _enemy_combat_home, _player_combat_home, 0.75)
+	elif typ == "victory":
+		await _animate_enemy_death(false)
+	elif typ == "defeat":
+		_set_combat_anim_state("defeat")
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(player, "rotation:x", -1.15, 0.45)
+		tw.tween_property(player, "position:y", _player_combat_home.y + 0.28, 0.45)
+		await tw.finished
+	else:
+		await get_tree().create_timer(0.22).timeout
+
+func _play_combat_animation(events: Array) -> void:
+	combat_animating = true
+	_combat_settlement_ready = false
+	_refresh_combat_overlay()
+	for e in events:
+		await _animate_event(e)
+	if _battle.get("finished", false) and _battle.get("victory", false):
+		await _animate_victory_celebration()
+	combat_animating = false
+	if _battle.get("finished", false):
+		_combat_settlement_ready = true
+		_set_combat_anim_state("settlement")
+	else:
+		_set_combat_anim_state("confrontation")
 	_save_now()
 	_refresh_combat_overlay()
 	_refresh_hud()
 
-func _combat_skill(skill_id: String) -> void:
-	_combat_events(CombatManager.use_skill(character, _battle, skill_id))
-
-func _combat_item(item_id: String) -> void:
-	_combat_events(CombatManager.use_item(character, _battle, item_id))
-
-func _combat_capture() -> void:
-	_combat_events(CombatManager.capture(character, _battle))
-
-func _combat_flee() -> void:
-	var r := CombatManager.flee(character, _battle)
-	if r.get("ok", false):
-		_show_toast("成功逃離戰鬥")
-		if is_instance_valid(_enemy_node):
-			_enemy_node.queue_free()
-			_enemy_node = null
-		_combat_overlay.visible = false
-		_save_now()
-		_refresh_hud()
 
 func _build_inventory_overlay(layer: CanvasLayer) -> void:
 	var vbox := _panel_overlay(layer, "背包・裝備・靈獸")
-	_inventory_overlay = vbox.get_parent().get_parent() as PanelContainer
+	_inventory_overlay = vbox.get_meta("panel") as PanelContainer
 	var info := Label.new()
 	info.name = "InventoryInfo"
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

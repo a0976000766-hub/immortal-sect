@@ -5,7 +5,7 @@ var screen: VBoxContainer
 var pending: Dictionary = {}
 var pending_race := ""
 var pending_faction := ""
-const VERSION := "v1.1.0"
+const VERSION := "v1.1.1"
 var _showcase_char: ChibiCharacter
 var _showcase_time := 0.0
 
@@ -218,19 +218,63 @@ func show_create() -> void:
 
 func show_slots() -> void:
 	_clear()
-	_title("存檔槽位", 96 if _portrait() else 52)
+	_title("存檔槽位", 112 if _portrait() else 56)
 	_divider()
-	_spacer(20)
+	_label("選擇要讀取的角色存檔", 44 if _portrait() else 28)
+	_spacer(12)
 	for slot in range(SaveManager.MAX_SLOTS):
 		var c := SaveManager.load_character(slot)
+		var card := PanelContainer.new()
+		card.name = "SaveSlotCard_%d" % slot
+		card.custom_minimum_size = Vector2(940, 300) if _portrait() else Vector2(760, 170)
+		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var card_style := StyleBoxFlat.new()
+		card_style.bg_color = Color(0.04, 0.12, 0.18, 0.94)
+		card_style.border_color = Color(0.92, 0.72, 0.38)
+		card_style.set_border_width_all(3)
+		card_style.set_corner_radius_all(24)
+		card_style.content_margin_left = 36
+		card_style.content_margin_right = 36
+		card_style.content_margin_top = 28
+		card_style.content_margin_bottom = 28
+		card.add_theme_stylebox_override("panel", card_style)
+		screen.add_child(card)
+		var card_box := VBoxContainer.new()
+		card_box.alignment = BoxContainer.ALIGNMENT_CENTER
+		card_box.add_theme_constant_override("separation", 14)
+		card.add_child(card_box)
+		var heading := Label.new()
+		heading.name = "SaveSlotHeading_%d" % slot
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		heading.add_theme_font_size_override("font_size", 58 if _portrait() else 36)
+		heading.add_theme_color_override("font_color", Color(0.98, 0.86, 0.52))
+		card_box.add_child(heading)
+		var detail := Label.new()
+		detail.name = "SaveSlotDetail_%d" % slot
+		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail.add_theme_font_size_override("font_size", 44 if _portrait() else 28)
+		detail.add_theme_color_override("font_color", Color(0.96, 0.95, 0.90))
+		card_box.add_child(detail)
 		if c.is_empty():
-			_label("槽位 %d：空" % (slot + 1), 30)
+			heading.text = "槽位 %d・空槽位" % (slot + 1)
+			detail.text = "尚未創建角色\n開始修仙後將保存在此處"
 		else:
 			GameTimeManager.ensure_fields(c)
-			var dead := "（已死亡）" if DeathManager.is_dead(c) else ""
-			_button("槽位 %d：%s（%s・%s）%s" % [slot + 1, c["name"], c["race_name"], c["realm"], dead],
-				func() -> void: show_overview(c, slot))
-	_spacer(20)
+			var dead := "（已死亡・待輪迴）" if DeathManager.is_dead(c) else ""
+			heading.text = "槽位 %d・%s%s" % [slot + 1, c["name"], dead]
+			detail.text = "%s・%s・%s\n宗門：%s　修為：%d\n%s" % [c["race_name"], c["faction"], c["realm"], c["sect"], int(c.get("cultivation", 0)), LifespanManager.format(c)]
+			var load_btn := Button.new()
+			load_btn.name = "LoadSlotButton_%d" % slot
+			load_btn.text = "讀取此存檔"
+			load_btn.custom_minimum_size = Vector2(520, 92) if _portrait() else Vector2(360, 64)
+			load_btn.add_theme_font_size_override("font_size", 44 if _portrait() else 30)
+			load_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			load_btn.add_theme_stylebox_override("normal", _button_style(Color(0.10, 0.42, 0.40, 0.98), Color(0.92, 0.72, 0.38)))
+			load_btn.add_theme_stylebox_override("hover", _button_style(Color(0.14, 0.55, 0.50, 0.98), Color(1.0, 0.85, 0.50)))
+			load_btn.pressed.connect(func() -> void: show_overview(c, slot))
+			card_box.add_child(load_btn)
+	_spacer(12)
 	_button("返回主選單", func() -> void: show_menu())
 
 func show_overview(c: Dictionary, slot: int = 0) -> void:

@@ -184,19 +184,19 @@ static func use_skill(c: Dictionary, battle: Dictionary, skill_id: String, rng: 
 	if float(skill.get("heal_fraction", 0)) > 0.0:
 		var heal := int(float(battle["player_max_hp"]) * float(skill["heal_fraction"]))
 		battle["player_hp"] = mini(int(battle["player_max_hp"]), int(battle["player_hp"]) + heal)
-		events.append({"type": "heal", "amount": heal, "color": str(skill.get("color", "#7dff9a")),
+		events.append({"type": "heal", "skill_id": skill_id, "amount": heal, "color": str(skill.get("color", "#7dff9a")),
 			"text": "施展%s，恢復 %d 氣血" % [skill["name"], heal]})
 	elif float(skill.get("shield_fraction", 0)) > 0.0:
 		var sh := int(float(battle["player_max_hp"]) * float(skill["shield_fraction"]))
 		battle["shield"] = int(battle.get("shield", 0)) + sh
-		events.append({"type": "shield", "amount": sh, "color": str(skill.get("color", "#ffe27a")),
+		events.append({"type": "shield", "skill_id": skill_id, "amount": sh, "color": str(skill.get("color", "#ffe27a")),
 			"text": "施展%s，護盾 +%d" % [skill["name"], sh]})
 	else:
 		var dmg := _damage(float(s["attack"]) * float(skill.get("multiplier", 1.0)), float(battle["enemy_defense"]), rng)
 		battle["enemy_hp"] = int(battle["enemy_hp"]) - dmg
 		if int(skill.get("slow_turns", 0)) > 0:
 			battle["enemy_slow_turns"] = int(skill["slow_turns"])
-		events.append({"type": "skill", "damage": dmg, "color": str(skill.get("color", "#ffffff")),
+		events.append({"type": "skill", "skill_id": skill_id, "damage": dmg, "color": str(skill.get("color", "#ffffff")),
 			"text": "施展%s，造成 %d 傷害" % [skill["name"], dmg]})
 	return _after_player(c, battle, rng, events)
 
@@ -216,20 +216,20 @@ static func use_item(c: Dictionary, battle: Dictionary, item_id: String, rng: Ra
 	if float(item.get("heal_fraction", 0)) > 0.0:
 		var heal := int(float(battle["player_max_hp"]) * float(item["heal_fraction"]))
 		battle["player_hp"] = mini(int(battle["player_max_hp"]), int(battle["player_hp"]) + heal)
-		events.append({"type": "heal", "amount": heal, "text": "服下%s，恢復 %d 氣血" % [item["name"], heal]})
+		events.append({"type": "heal", "item_id": item_id, "amount": heal, "text": "服下%s，恢復 %d 氣血" % [item["name"], heal]})
 	if float(item.get("mp_fraction", 0)) > 0.0:
 		var mp := int(float(battle["player_max_mp"]) * float(item["mp_fraction"]))
 		battle["player_mp"] = mini(int(battle["player_max_mp"]), int(battle["player_mp"]) + mp)
-		events.append({"type": "mp", "amount": mp, "text": "服下%s，靈力 +%d" % [item["name"], mp]})
+		events.append({"type": "mp", "item_id": item_id, "amount": mp, "text": "服下%s，靈力 +%d" % [item["name"], mp]})
 	if int(item.get("cultivation", 0)) > 0:
 		c["cultivation"] = float(c.get("cultivation", 0.0)) + float(item["cultivation"])
-		events.append({"type": "cultivation", "amount": int(item["cultivation"]),
+		events.append({"type": "cultivation", "item_id": item_id, "amount": int(item["cultivation"]),
 			"text": "服下%s，修為 +%d" % [item["name"], int(item["cultivation"])]})
 	if float(item.get("damage_multiplier", 0)) > 0.0:
 		var s := stats(c)
 		var dmg := _damage(float(s["attack"]) * float(item["damage_multiplier"]), float(battle["enemy_defense"]), rng)
 		battle["enemy_hp"] = int(battle["enemy_hp"]) - dmg
-		events.append({"type": "talisman", "damage": dmg, "color": "#ffb347",
+		events.append({"type": "talisman", "item_id": item_id, "damage": dmg, "color": "#ffb347",
 			"text": "祭出%s，造成 %d 傷害" % [item["name"], dmg]})
 	return _after_player(c, battle, rng, events)
 
