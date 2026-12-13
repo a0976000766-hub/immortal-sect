@@ -75,7 +75,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	check(world._time_label != null and world._time_label.text.contains("壽元"), "HUD時間壽元顯示")
-	check(world._toast.offset_top >= 280.0, "訊息區與資訊面板分區")
+	check(world._toast.anchor_top == 1.0 and world._toast.offset_bottom <= -300.0, "訊息區底部置中與HUD分區不重疊")
 	world.character["calendar"]["hour"] = 0.0
 	world._apply_day_night()
 	var night_top: Color = world._sky_mat.sky_top_color

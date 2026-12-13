@@ -36,6 +36,11 @@ var _aura_ring: MeshInstance3D
 var _eyes: Array = []
 var _weapon: Node3D
 var _particles: CPUParticles3D
+var _cushion: MeshInstance3D
+var _cross_l: MeshInstance3D
+var _cross_r: MeshInstance3D
+var _robe: MeshInstance3D
+var _name_label: Label3D
 
 static func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -106,7 +111,7 @@ func build(c: Dictionary) -> void:
 	add_child(_body)
 
 	# 長袍身軀（上窄下寬）+ 腰帶 + 衣領
-	_mesh(_body, _cyl(0.20, 0.38, 0.72), main_c, Vector3(0, 0.52, 0), Vector3.ONE, Vector3.ZERO, "Robe")
+	_robe = _mesh(_body, _cyl(0.20, 0.38, 0.72), main_c, Vector3(0, 0.52, 0), Vector3.ONE, Vector3.ZERO, "Robe")
 	_mesh(_body, _cyl(0.235, 0.26, 0.10), trim_c, Vector3(0, 0.66, 0))
 	_mesh(_body, _cyl(0.16, 0.21, 0.14), trim_c, Vector3(0, 0.90, 0))
 	# 玉佩
@@ -261,6 +266,16 @@ func build(c: Dictionary) -> void:
 	particles.position = Vector3(0, 0.08, 0)
 	_particles = particles
 	add_child(particles)
+	# 蒲團 + 明顯盤腿（打坐時顯示，袍子不再遮腿）
+	_cushion = _mesh(self, _cyl(0.62, 0.70, 0.16), Color(0.85, 0.68, 0.35), Vector3(0, 0.08, 0.05), Vector3.ONE, Vector3.ZERO, "Cushion")
+	_mesh(_cushion, _cyl(0.50, 0.56, 0.06), Color(0.72, 0.30, 0.28), Vector3(0, 0.10, 0))
+	_cross_l = _mesh(self, _box(Vector3(0.72, 0.16, 0.20)), main_c.darkened(0.15), Vector3(-0.10, 0.20, 0.34), Vector3.ONE, Vector3(0, 0.65, 0), "CrossLegL")
+	_cross_r = _mesh(self, _box(Vector3(0.72, 0.16, 0.20)), main_c.lightened(0.10), Vector3(0.10, 0.26, 0.34), Vector3.ONE, Vector3(0, -0.65, 0), "CrossLegR")
+	_mesh(_cross_l, _sphere(0.09), SKIN, Vector3(0.38, 0.02, 0))
+	_mesh(_cross_r, _sphere(0.09), SKIN, Vector3(-0.38, 0.02, 0))
+	_cushion.visible = meditating
+	_cross_l.visible = meditating
+	_cross_r.visible = meditating
 
 	# 名牌
 	var label := Label3D.new()
@@ -273,12 +288,24 @@ func build(c: Dictionary) -> void:
 	label.outline_modulate = Color(0.10, 0.12, 0.20)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position = Vector3(0, 2.08, 0)
+	_name_label = label
 	add_child(label)
 
 func set_meditating(on: bool) -> void:
 	meditating = on
 	if _weapon:
 		_weapon.visible = not on
+	if _cushion: _cushion.visible = on
+	if _cross_l: _cross_l.visible = on
+	if _cross_r: _cross_r.visible = on
+	if _robe:
+		_robe.scale = Vector3(1.15, 0.72, 1.15) if on else Vector3.ONE
+		_robe.position.y = 0.62 if on else 0.52
+	if _leg_l: _leg_l.visible = not on
+	if _leg_r: _leg_r.visible = not on
+
+func set_name_visible(on: bool) -> void:
+	if _name_label: _name_label.visible = on
 	if _particles:
 		_particles.scale = Vector3.ONE * (1.35 if on else 1.0)
 
@@ -290,7 +317,7 @@ func _process(delta: float) -> void:
 	if meditating:
 		# 盤腿打坐：身體降低、雙腿交叉盤起、雙手結印於腹前、光環呼吸
 		var breathe := sin(_time * 1.6) * 0.018
-		_body.position.y = -0.34 + breathe
+		_body.position.y = -0.46 + breathe
 		_body.rotation.z = 0.0
 		_leg_l.rotation = Vector3(-1.25, 0.85, 0.55)
 		_leg_r.rotation = Vector3(-1.25, -0.85, -0.55)

@@ -5,7 +5,7 @@ var screen: VBoxContainer
 var pending: Dictionary = {}
 var pending_race := ""
 var pending_faction := ""
-const VERSION := "v0.7.0"
+const VERSION := "v0.8.0"
 var _showcase_char: ChibiCharacter
 var _showcase_time := 0.0
 
@@ -234,7 +234,7 @@ func show_overview(c: Dictionary, slot: int = 0) -> void:
 	_label(_describe(c), 44 if _portrait() else 30)
 	_label("境界：%s　修為：%d/%d\n%s\n%s" % [c["realm"], int(c.get("cultivation", 0)), int(CultivationManager.required(c)), CalendarManager.format(c), LifespanManager.format(c)], 28)
 	if DeathManager.is_dead(c):
-		_label("此角色已死亡，等待輪迴轉世（Phase 7）", 28)
+		_label("此角色已死亡，進入宗門後可輪迴轉世", 28)
 	_spacer(10)
 	_button("進入宗門", func() -> void: _enter_world(c, slot), true)
 	_button("返回主選單", func() -> void: show_menu())

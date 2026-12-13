@@ -43,6 +43,8 @@ var _trib_wave := 0
 var _trib_waves_total := 0
 var _trib_fx: Node3D
 var _trib_kinds: Array = []
+var _trib_tier: Dictionary = {}
+var _trib_lightning: Dictionary = {}
 
 static func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -228,12 +230,12 @@ func _build_plaza() -> void:
 	_building(Vector3(16, 0, 3), 5.5, 3.2, Color(0.90, 0.84, 0.74), Color(0.10, 0.52, 0.44), -1.1)
 	# 山門牌坊（南）
 	for side in [-1.0, 1.0]:
-		_block(Vector3(3.4 * side, 0, 23.0), 0.55, 6.8)
-		_add(self, _cyl(0.32, 0.38, 5.6), Color(0.72, 0.25, 0.22), Vector3(3.4 * side, 2.8, 23.0))
+		_block(Vector3(3.4 * side, 0, 24.5), 0.55, 7.0)
+		_add(self, _cyl(0.32, 0.38, 5.6), Color(0.72, 0.25, 0.22), Vector3(3.4 * side, 2.8, 24.5))
 	var gate_roof := PrismMesh.new()
-	gate_roof.size = Vector3(9.5, 1.3, 2.0)
-	_add(self, gate_roof, Color(0.10, 0.55, 0.42), Vector3(0, 6.1, 23.0), Vector3.ONE)
-	_add(self, _box(Vector3(7.6, 0.55, 0.35)), Color(0.45, 0.30, 0.18), Vector3(0, 5.1, 23.0))
+	gate_roof.size = Vector3(9.5, 0.9, 1.6)
+	_add(self, gate_roof, Color(0.10, 0.55, 0.42), Vector3(0, 6.5, 24.5), Vector3.ONE)
+	_add(self, _box(Vector3(7.6, 0.55, 0.35)), Color(0.45, 0.30, 0.18), Vector3(0, 5.5, 24.5))
 	# 燈籠柱 + 松樹 + 靈石
 	for i in range(8):
 		var a := TAU * i / 8.0 + 0.39
@@ -281,8 +283,8 @@ func _build_scenery() -> void:
 	_building(Vector3(0, 2.1, -34), 10, 5.0, Color(0.96, 0.92, 0.84), Color(0.06, 0.48, 0.38))
 	_building(Vector3(-23, 0, -14), 6, 3.4, Color(0.93, 0.88, 0.78), Color(0.10, 0.55, 0.42), 0.7)
 	_building(Vector3(23, 0, -14), 6, 3.4, Color(0.93, 0.88, 0.78), Color(0.14, 0.60, 0.44), -0.7)
-	_building(Vector3(-24, 0, 12), 5.5, 3.2, Color(0.93, 0.88, 0.78), Color(0.08, 0.50, 0.40), 1.2)
-	_building(Vector3(24, 0, 12), 5.5, 3.2, Color(0.93, 0.88, 0.78), Color(0.12, 0.56, 0.46), -1.2)
+	_building(Vector3(-29, 0, 8), 5.0, 2.8, Color(0.93, 0.88, 0.78), Color(0.08, 0.50, 0.40), 1.2)
+	_building(Vector3(29, 0, 8), 5.0, 2.8, Color(0.93, 0.88, 0.78), Color(0.12, 0.56, 0.46), -1.2)
 	# 十字石板路（MultiMesh）
 	var slabs: Array = []
 	for i in range(-12, 13):
@@ -335,9 +337,9 @@ func _build_scenery() -> void:
 		clouds.append(_xf(Vector3(cos(a) * r, 9.5 + (i % 4) * 1.8, sin(a) * r), Vector3(1.8, 0.45, 1.2), a))
 	_multimesh(_sphere(2.4), Color(1, 1, 1, 0.92), clouds)
 
-func _hud_panel_style() -> StyleBoxFlat:
+func _hud_panel_style(alpha := 0.72) -> StyleBoxFlat:
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.04, 0.10, 0.16, 0.72)
+	st.bg_color = Color(0.04, 0.10, 0.16, alpha)
 	st.border_color = Color(0.85, 0.68, 0.35, 0.9)
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(16)
@@ -396,11 +398,11 @@ func _build_hud() -> void:
 	_toast.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
 	_toast.add_theme_constant_override("shadow_offset_x", 2)
 	_toast.add_theme_constant_override("shadow_offset_y", 2)
-	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_toast.offset_left = -420
 	_toast.offset_right = 420
-	_toast.offset_top = 455
-	_toast.offset_bottom = 535
+	_toast.offset_top = -470
+	_toast.offset_bottom = -390
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layer.add_child(_toast)
@@ -459,20 +461,21 @@ func _build_hud() -> void:
 
 func _build_death_overlay(layer: CanvasLayer) -> void:
 	_death_overlay = PanelContainer.new()
-	_death_overlay.add_theme_stylebox_override("panel", _hud_panel_style())
+	_death_overlay.add_theme_stylebox_override("panel", _hud_panel_style(0.96))
 	_death_overlay.set_anchors_preset(Control.PRESET_CENTER)
-	_death_overlay.offset_left = -340
-	_death_overlay.offset_right = 340
-	_death_overlay.offset_top = -190
-	_death_overlay.offset_bottom = 190
+	_death_overlay.offset_left = -430
+	_death_overlay.offset_right = 430
+	_death_overlay.offset_top = -520
+	_death_overlay.offset_bottom = 520
 	_death_overlay.visible = false
+	_death_overlay.z_index = 100
 	layer.add_child(_death_overlay)
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 18)
+	vbox.add_theme_constant_override("separation", 14)
 	_death_overlay.add_child(vbox)
 	var title := Label.new()
 	title.name = "DeathTitle"
-	title.text = "角色死亡"
+	title.text = "角色死亡・輪迴轉世"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 52)
 	title.add_theme_color_override("font_color", Color(0.98, 0.86, 0.52))
@@ -484,23 +487,117 @@ func _build_death_overlay(layer: CanvasLayer) -> void:
 	desc.add_theme_font_size_override("font_size", 30)
 	desc.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
 	vbox.add_child(desc)
+	var inv := Label.new()
+	inv.name = "ReincarnationInfo"
+	inv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inv.add_theme_font_size_override("font_size", 28)
+	inv.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0))
+	vbox.add_child(inv)
+	var quest := Button.new()
+	quest.name = "FreeQuestBtn"
+	quest.text = "完成宗門輪迴任務（免費領材料）"
+	quest.custom_minimum_size = Vector2(640, 72)
+	quest.add_theme_font_size_override("font_size", 30)
+	quest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	quest.pressed.connect(_claim_free_quest)
+	vbox.add_child(quest)
+	for item_name in ["普通轉世符", "高階轉世符", "傳說轉世符"]:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 18)
+		vbox.add_child(row)
+		var craft := Button.new()
+		craft.name = "Craft_" + item_name
+		craft.text = "合成" + item_name
+		craft.custom_minimum_size = Vector2(330, 72)
+		craft.add_theme_font_size_override("font_size", 28)
+		craft.pressed.connect(_craft_reincarnation_item.bind(item_name))
+		row.add_child(craft)
+		var use_btn := Button.new()
+		use_btn.name = "Use_" + item_name
+		use_btn.text = "使用" + item_name + "轉世"
+		use_btn.custom_minimum_size = Vector2(380, 72)
+		use_btn.add_theme_font_size_override("font_size", 28)
+		use_btn.pressed.connect(_do_reincarnate.bind(item_name))
+		row.add_child(use_btn)
+	var note := Label.new()
+	note.text = "轉世後修為與境界重來、年齡壽元依新種族重算；付費不可復活或跳過修煉天劫。"
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 24)
+	note.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
+	vbox.add_child(note)
 	var btn := Button.new()
 	btn.text = "返回主選單"
-	btn.custom_minimum_size = Vector2(360, 76)
-	btn.add_theme_font_size_override("font_size", 32)
+	btn.custom_minimum_size = Vector2(360, 72)
+	btn.add_theme_font_size_override("font_size", 30)
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	btn.pressed.connect(func() -> void:
 		_save_now()
 		get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	vbox.add_child(btn)
 
+func _refresh_death_overlay() -> void:
+	if _death_overlay == null: return
+	ReincarnationManager.ensure_fields(character)
+	var rec: Dictionary = character.get("death_record", {})
+	var desc := _death_overlay.find_child("DeathDesc", true, false) as Label
+	if desc:
+		desc.text = "%s 於 %s %s，享年 %d 歲（%s）。\n死亡紀錄與前世紀錄保留，不可復活原角色。" % [character.get("name", ""), rec.get("calendar", ""), rec.get("cause", "壽元耗盡"), int(rec.get("age_years", 0)), rec.get("realm", "")]
+	var inv := _death_overlay.find_child("ReincarnationInfo", true, false) as Label
+	if inv:
+		var lines: Array = []
+		lines.append("材料：輪迴碎片 %d・忘川水 %d・彼岸花 %d" % [ReincarnationManager.material_count(character, "輪迴碎片"), ReincarnationManager.material_count(character, "忘川水"), ReincarnationManager.material_count(character, "彼岸花")])
+		for item_name in ["普通轉世符", "高階轉世符", "傳說轉世符"]:
+			var pv := ReincarnationManager.preview(character, item_name)
+			lines.append("%s ×%d（資質保底 %d・繼承天賦 %d・前世記憶 %d）" % [item_name, ReincarnationManager.item_count(character, item_name), int(pv.get("inherited_aptitude_floor", 0)), int(pv.get("inherit_talents", 0)), int(pv.get("past_memory_level", 0))])
+		inv.text = "\n".join(lines)
+	for item_name in ["普通轉世符", "高階轉世符", "傳說轉世符"]:
+		var craft := _death_overlay.find_child("Craft_" + item_name, true, false) as Button
+		if craft: craft.disabled = not ReincarnationManager.can_craft(character, item_name)
+		var use_btn := _death_overlay.find_child("Use_" + item_name, true, false) as Button
+		if use_btn: use_btn.disabled = ReincarnationManager.item_count(character, item_name) <= 0
+
+func _claim_free_quest() -> void:
+	var r := ReincarnationManager.claim_free_quest(character)
+	_show_toast("宗門輪迴任務完成，獲得輪迴碎片" if r.get("ok", false) else str(r.get("reason", "")))
+	_save_now()
+	_refresh_death_overlay()
+
+func _craft_reincarnation_item(item_name: String) -> void:
+	var r := ReincarnationManager.craft_item(character, item_name)
+	_show_toast("合成%s成功" % item_name if r.get("ok", false) else str(r.get("reason", "")))
+	_save_now()
+	_refresh_death_overlay()
+
+func _do_reincarnate(item_name: String) -> void:
+	var r := ReincarnationManager.reincarnate(character, item_name)
+	if not r.get("ok", false):
+		_show_toast(str(r.get("reason", "轉世失敗")))
+		_refresh_death_overlay()
+		return
+	character = r["character"]
+	meditating = false
+	_death_overlay.visible = false
+	if player:
+		player.build(character)
+		player.set_meditating(false)
+		player.set_name_visible(true)
+		player.position = Vector3(0, 0.12, 4)
+		player.rotation = Vector3.ZERO
+	_show_toast("轉世成功！新角色 %s・%s，修為重來" % [character.get("name", ""), character.get("race_name", "")])
+	_save_now()
+	_refresh_hud()
+
 func _show_death() -> void:
 	meditating = false
+	if player:
+		player.set_meditating(false)
+		player.set_name_visible(false)
+	if _toast: _toast.text = ""
 	if _death_overlay:
-		var rec: Dictionary = character.get("death_record", {})
-		var desc := _death_overlay.find_child("DeathDesc") as Label
-		if desc:
-			desc.text = "%s 於 %s %s，享年 %d 歲（%s）。\n死亡紀錄已保存，不可復活，輪迴轉世將於 Phase 7 開啟。" % [character.get("name", ""), rec.get("calendar", ""), rec.get("cause", "壽元耗盡"), int(rec.get("age_years", 0)), rec.get("realm", "")]
+		_refresh_death_overlay()
 		_death_overlay.visible = true
 
 func _apply_day_night() -> void:
@@ -656,20 +753,23 @@ func _try_breakthrough() -> void:
 		_show_toast("修為未滿，無法突破")
 		return
 	var p := TribulationManager.preview(character)
-	var desc := _trib_overlay.find_child("TribDesc") as Label
+	var desc := _trib_overlay.find_child("TribDesc", true, false) as Label
 	if desc:
-		desc.text = "突破%s將引來天劫：%s\n天劫強度 %.0f（基礎 %.0f × 種族 %.2f × 資質 %.2f × 天命 %.2f）\n共 %d 波，渡劫成功率約 %d%%\n渡劫失敗角色將死亡，不可復活，只能輪迴轉世。\n確定要渡劫嗎？" % [p["next_realm"], "、".join(p["kinds"]), float(p["strength"]), float(p["base_strength"]), float(p["race_multiplier"]), float(p["aptitude_multiplier"]), float(p["destiny_multiplier"]), int(p["waves"]), int(round(float(p["chance"]) * 100.0))]
+		desc.text = "突破%s將引來【%s】共 %d 道【%s】：%s\n天劫強度 %.0f（基礎 %.0f × 種族 %.2f × 資質 %.2f × 天命 %.2f × 劫級 %.1f × 雷種 %.2f）\n渡劫成功率約 %d%%\n渡劫失敗角色將死亡，不可復活，只能輪迴轉世。\n確定要渡劫嗎？" % [p["next_realm"], p["tier_name"], int(p["bolts"]), p["lightning_name"], "、".join(p["kinds"]), float(p["strength"]), float(p["base_strength"]), float(p["race_multiplier"]), float(p["aptitude_multiplier"]), float(p["destiny_multiplier"]), float(p["tier"].get("strength_multiplier", 1.0)), float(p["lightning"].get("strength_multiplier", 1.0)), int(round(float(p["chance"]) * 100.0))]
+	if player: player.set_name_visible(false)
+	if _toast: _toast.text = ""
 	_trib_overlay.visible = true
 
 func _build_trib_overlay(layer: CanvasLayer) -> void:
 	_trib_overlay = PanelContainer.new()
-	_trib_overlay.add_theme_stylebox_override("panel", _hud_panel_style())
+	_trib_overlay.add_theme_stylebox_override("panel", _hud_panel_style(0.96))
 	_trib_overlay.set_anchors_preset(Control.PRESET_CENTER)
 	_trib_overlay.offset_left = -400
 	_trib_overlay.offset_right = 400
 	_trib_overlay.offset_top = -300
 	_trib_overlay.offset_bottom = 300
 	_trib_overlay.visible = false
+	_trib_overlay.z_index = 100
 	layer.add_child(_trib_overlay)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 20)
@@ -701,19 +801,24 @@ func _build_trib_overlay(layer: CanvasLayer) -> void:
 	cancel.text = "再準備一下"
 	cancel.custom_minimum_size = Vector2(300, 84)
 	cancel.add_theme_font_size_override("font_size", 36)
-	cancel.pressed.connect(func() -> void: _trib_overlay.visible = false)
+	cancel.pressed.connect(func() -> void:
+		_trib_overlay.visible = false
+		if player: player.set_name_visible(true))
 	row.add_child(cancel)
 
 func _start_tribulation() -> void:
 	_trib_overlay.visible = false
+	if player: player.set_name_visible(true)
 	_trib_active = true
 	meditating = true
 	player.set_meditating(true)
 	_trib_wave = 0
 	_trib_timer = 0.4
-	_trib_waves_total = TribulationManager.waves(character)
+	_trib_tier = TribulationManager.pending_tier(character)
+	_trib_lightning = TribulationManager.pending_lightning(character)
+	_trib_waves_total = int(_trib_tier.get("bolts", 27))
 	_trib_kinds = TribulationManager.kinds(character)
-	_show_toast("天劫降臨！%s" % "、".join(_trib_kinds))
+	_show_toast("%s降臨！共 %d 道%s・%s" % [_trib_tier.get("name", "天劫"), _trib_waves_total, _trib_lightning.get("name", "凡雷"), "、".join(_trib_kinds)])
 	_refresh_hud()
 
 func _spawn_trib_wave() -> void:
@@ -723,35 +828,52 @@ func _spawn_trib_wave() -> void:
 	_trib_fx.name = "TribulationFX"
 	add_child(_trib_fx)
 	var base := player.position
-	# 烏雲
-	for i in range(7):
-		var a := TAU * i / 7.0
-		_add(_trib_fx, _sphere(1.6), Color(0.16, 0.17, 0.24), base + Vector3(cos(a) * 2.6, 13.0 + (i % 3) * 0.5, sin(a) * 2.6), Vector3(1.4, 0.42, 1.1))
-	_add(_trib_fx, _sphere(2.1), Color(0.10, 0.11, 0.18), base + Vector3(0, 13.6, 0), Vector3(1.5, 0.45, 1.2))
+	# 雷雲面積依劫級：三九小雲 / 六九中雲 / 九重巨雲覆蓋全場
+	var cloud_count := int(_trib_tier.get("cloud_count", 7))
+	var cloud_radius := float(_trib_tier.get("cloud_radius", 2.6))
+	var cc: Array = _trib_tier.get("cloud_color", [0.16, 0.17, 0.24])
+	var cloud_c := Color(float(cc[0]), float(cc[1]), float(cc[2]))
+	for i in range(cloud_count):
+		var a := TAU * i / float(cloud_count)
+		var rr := cloud_radius * (0.45 + 0.55 * float(i % 3) / 2.0)
+		_add(_trib_fx, _sphere(1.6 + cloud_radius * 0.12), cloud_c, base + Vector3(cos(a) * rr, 13.0 + (i % 3) * 0.5, sin(a) * rr), Vector3(1.4, 0.42, 1.1))
+	_add(_trib_fx, _sphere(2.1 + cloud_radius * 0.25), cloud_c.darkened(0.35), base + Vector3(0, 13.6, 0), Vector3(1.5, 0.45, 1.2))
 	# 雷電劈擊（鋸齒光柱）+ 地面光圈
-	var bolt_c := Color(0.75, 0.90, 1.0)
-	if character.get("race", "") == "demon": bolt_c = Color(0.95, 0.55, 1.0)
-	elif character.get("race", "") == "demon_beast": bolt_c = Color(0.65, 1.0, 0.75)
+	# 雷電顏色依雷種：五行五色輪替 / 紫霄深紫 / 混沌灰黑金 / 滅世血紅黑
+	var colors: Array = _trib_lightning.get("colors", [_trib_tier.get("bolt_color", [0.75, 0.90, 1.0])])
+	var bc: Array = colors[(_trib_wave - 1) % colors.size()]
+	var bolt_c := Color(float(bc[0]), float(bc[1]), float(bc[2]))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _trib_wave * 7919
+	var bolts_per_wave := int(_trib_tier.get("bolts_per_wave", 1))
+	for bolt_idx in range(bolts_per_wave):
+		_spawn_bolt(base, bolt_c, rng, bolt_idx)
+	var ring2 := TorusMesh.new()
+	ring2.inner_radius = 1.5
+	ring2.outer_radius = 1.85
+	ring2.rings = 36
+	ring2.ring_segments = 6
+	_add(_trib_fx, ring2, bolt_c, base + Vector3(0, 0.18, 0))
+	var kind: String = _trib_kinds[(_trib_wave - 1) % _trib_kinds.size()]
+	_show_toast("%s・%s 第 %d/%d 道・%s" % [_trib_tier.get("name", "天劫"), _trib_lightning.get("name", "凡雷"), _trib_wave, _trib_waves_total, kind])
+
+func _spawn_bolt(base: Vector3, bolt_c: Color, rng: RandomNumberGenerator, bolt_idx: int) -> void:
+	var spread := 0.7 + float(bolt_idx) * 1.1
 	var pts: Array = []
 	for i in range(6):
-		pts.append(base + Vector3(rng.randf_range(-0.7, 0.7), 12.6 - i * 2.2, rng.randf_range(-0.7, 0.7)))
-	pts.append(base + Vector3(0, 0.4, 0))
+		pts.append(base + Vector3(rng.randf_range(-spread, spread), 12.6 - i * 2.2, rng.randf_range(-spread, spread)))
+	pts.append(base + Vector3(rng.randf_range(-0.4, 0.4) * float(bolt_idx), 0.4, rng.randf_range(-0.4, 0.4) * float(bolt_idx)))
 	for i in range(pts.size() - 1):
 		var a3: Vector3 = pts[i]
 		var b3: Vector3 = pts[i + 1]
-		var seg := _add(_trib_fx, _cyl(0.09, 0.13, a3.distance_to(b3), 6), bolt_c, (a3 + b3) * 0.5)
+		var glow := _add(_trib_fx, _cyl(0.26, 0.32, a3.distance_to(b3), 8), Color(bolt_c.r, bolt_c.g, bolt_c.b, 0.30), (a3 + b3) * 0.5)
+		(glow.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glow.look_at_from_position((a3 + b3) * 0.5, b3, Vector3.RIGHT)
+		glow.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+		var seg := _add(_trib_fx, _cyl(0.12, 0.17, a3.distance_to(b3), 8), bolt_c, (a3 + b3) * 0.5)
 		seg.look_at_from_position((a3 + b3) * 0.5, b3, Vector3.RIGHT)
 		seg.rotate_object_local(Vector3.RIGHT, PI / 2.0)
-	var ring := TorusMesh.new()
-	ring.inner_radius = 1.5
-	ring.outer_radius = 1.85
-	ring.rings = 36
-	ring.ring_segments = 6
-	_add(_trib_fx, ring, bolt_c, base + Vector3(0, 0.18, 0))
-	var kind: String = _trib_kinds[(_trib_wave - 1) % _trib_kinds.size()]
-	_show_toast("第 %d/%d 波・%s" % [_trib_wave, _trib_waves_total, kind])
+
 
 func _finish_tribulation() -> void:
 	_trib_active = false
@@ -760,7 +882,8 @@ func _finish_tribulation() -> void:
 	player.set_meditating(false)
 	var r := TribulationManager.resolve(character)
 	if r.get("success", false):
-		_show_toast("渡劫成功！晉升%s，壽元上限 %d 年" % [r["realm"], int(r["lifespan"])])
+		var quench: Dictionary = r.get("quench", {})
+		_show_toast("渡劫成功！晉升%s，壽元上限 %d 年%s" % [r["realm"], int(r["lifespan"]), "，獲得" + str(quench.get("name", "")) if not quench.is_empty() else ""])
 		player.build(character)
 		player.set_meditating(false)
 	else:
@@ -794,7 +917,7 @@ func _process(delta: float) -> void:
 		if _trib_timer <= 0.0:
 			if _trib_wave < _trib_waves_total:
 				_spawn_trib_wave()
-				_trib_timer = float(GameTables.load_tables().get("tribulation", {}).get("wave_interval_seconds", 0.75))
+				_trib_timer = float(_trib_tier.get("wave_interval_seconds", 0.2))
 			else:
 				_finish_tribulation()
 	apply_move(input_direction(), delta)
@@ -852,7 +975,7 @@ func _update_camera(delta: float) -> void:
 	var aspect := vp.x / maxf(vp.y, 1.0)
 	var mult := 1.0
 	if aspect < 1.0:
-		mult = clampf(1.08 / aspect, 1.65, 2.3)
+		mult = clampf(0.92 / aspect, 1.30, 1.80)
 		camera.fov = 62.0
 	else:
 		camera.fov = 50.0

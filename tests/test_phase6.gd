@@ -37,7 +37,10 @@ func _init() -> void:
 	demon["aptitude"] = 50; demon["talents"] = []
 	var ph := TribulationManager.preview(human)
 	check(ph["next_realm"] == "練氣" and float(ph["base_strength"]) == 10.0, "天劫基礎強度")
-	check(is_equal_approx(float(ph["strength"]), 10.0 * 1.0 * TribulationManager.aptitude_multiplier(human)), "強度=基礎×種族×資質×天命")
+	check(is_equal_approx(float(ph["strength"]), 10.0 * 1.0 * TribulationManager.aptitude_multiplier(human) * float(ph["tier"]["strength_multiplier"]) * float(ph["lightning"]["strength_multiplier"])), "強度=基礎×種族×資質×天命×劫級×雷種")
+	for cc2 in [human, beast, demon]:
+		cc2["pending_tribulation_tier"] = "sanjiu"
+		cc2["pending_lightning_id"] = "normal"
 	check(TribulationManager.strength(demon) > TribulationManager.strength(beast) and TribulationManager.strength(beast) > TribulationManager.strength(human), "種族天劫強度魔>妖>人")
 	check(TribulationManager.kinds(human) == ["雷劫"], "人族雷劫")
 	check("血脈劫" in TribulationManager.kinds(beast), "妖族血脈劫")
