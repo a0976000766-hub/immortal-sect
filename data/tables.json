@@ -1055,7 +1055,8 @@
     "mp_cost": 0,
     "multiplier": 1.0,
     "color": "#bfe8ff",
-    "desc": "凝聚劍氣斬擊敵人"
+    "desc": "凝聚劍氣斬擊敵人",
+    "element": "劍"
    },
    {
     "id": "fireball",
@@ -1065,7 +1066,8 @@
     "mp_cost": 10,
     "multiplier": 1.7,
     "color": "#ff7a33",
-    "desc": "熾熱火球轟擊"
+    "desc": "熾熱火球轟擊",
+    "element": "火"
    },
    {
     "id": "frost",
@@ -1076,7 +1078,8 @@
     "multiplier": 1.5,
     "color": "#7ad7ff",
     "desc": "寒氣凍結並減速敵人",
-    "slow_turns": 2
+    "slow_turns": 2,
+    "element": "冰"
    },
    {
     "id": "thunder",
@@ -1086,7 +1089,8 @@
     "mp_cost": 22,
     "multiplier": 2.6,
     "color": "#c99aff",
-    "desc": "引天雷劈擊"
+    "desc": "引天雷劈擊",
+    "element": "雷"
    },
    {
     "id": "heal",
@@ -1097,7 +1101,8 @@
     "multiplier": 0,
     "heal_fraction": 0.3,
     "color": "#7dff9a",
-    "desc": "恢復氣血"
+    "desc": "恢復氣血",
+    "element": "木"
    },
    {
     "id": "shield",
@@ -1108,7 +1113,8 @@
     "multiplier": 0,
     "shield_fraction": 0.35,
     "color": "#ffe27a",
-    "desc": "凝聚護盾抵擋傷害"
+    "desc": "凝聚護盾抵擋傷害",
+    "element": "土"
    }
   ],
   "qualities": [
@@ -1386,7 +1392,8 @@
     "resources": {
      "靈石": 20
     },
-    "pet_id": "thunder_wolf"
+    "pet_id": "thunder_wolf",
+    "weakness": "火"
    },
    {
     "id": "forest_spider",
@@ -1399,7 +1406,8 @@
     "resources": {
      "靈草": 15
     },
-    "pet_id": "spirit_fox"
+    "pet_id": "spirit_fox",
+    "weakness": "火"
    },
    {
     "id": "secret_guardian",
@@ -1416,7 +1424,8 @@
     "materials": {
      "忘川水": 1
     },
-    "pet_id": "stone_turtle"
+    "pet_id": "stone_turtle",
+    "weakness": "雷"
    },
    {
     "id": "cave_wraith",
@@ -1432,7 +1441,8 @@
     "materials": {
      "彼岸花": 1
     },
-    "pet_id": "flame_bird"
+    "pet_id": "flame_bird",
+    "weakness": "雷"
    },
    {
     "id": "world_boss",
@@ -1453,7 +1463,8 @@
      "輪迴碎片": 3
     },
     "pet_id": "thunder_wolf",
-    "boss": true
+    "boss": true,
+    "weakness": "冰"
    }
   ],
   "drop_equipment_chance": 0.35,

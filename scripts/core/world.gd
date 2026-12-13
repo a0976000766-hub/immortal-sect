@@ -78,6 +78,7 @@ func _panel_visibility_changed(panel: PanelContainer) -> void:
 		if p != null and p.visible: _open_panels += 1
 	for c in _hud_controls:
 		if is_instance_valid(c): (c as Control).visible = _open_panels == 0
+	if _toast and _open_panels > 0: _toast.visible = false
 
 static func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -1519,6 +1520,13 @@ func _process(delta: float) -> void:
 		_save_timer = 0.0
 		_save_now()
 	_refresh_hud()
+	var ring_pulse := 1.0 + sin(Time.get_ticks_msec() * 0.006) * 0.07
+	for ring_owner in [_enemy_node, _pet_node, player]:
+		if is_instance_valid(ring_owner):
+			for rn in ["EnemyTargetRing", "PetTargetRing", "PlayerTargetRing"]:
+				var ring := ring_owner.find_child(rn, false, false) as MeshInstance3D
+				if ring:
+					ring.scale = Vector3(ring_pulse, 1, ring_pulse)
 	for i in range(_waterfalls.size()):
 		var f: MeshInstance3D = _waterfalls[i]
 		f.position.y = 5.5 + sin(Time.get_ticks_msec() * 0.004 + i * 1.7) * 0.35
@@ -1567,41 +1575,314 @@ func _update_camera(delta: float) -> void:
 	var desired := focus + offset * (1.08 if in_combat else 1.0)
 	if in_combat:
 		# 戰鬥角色往畫面上半部推，避免被下半部戰鬥面板遮住
-		desired.y += 1.6
+		desired.y += 0.7
 	var target := camera_avoid_position(desired)
 	# 避障縮短距離時直接定位，避免 lerp 過程穿過屋頂/樹木
 	if in_combat or target.distance_to(desired) > 0.05 or delta >= 1.0:
 		camera.position = target
 	else:
 		camera.position = camera.position.lerp(target, minf(1.0, delta * 6.0))
-	camera.look_at(focus + Vector3(0, -0.9 if in_combat else 1.0, 0), Vector3.UP)
+	camera.look_at(focus + Vector3(0, 0.1 if in_combat else 1.0, 0), Vector3.UP)
 
 # ---------- Phase 9：戰鬥 / 背包裝備寵物 ----------
+## v1.2.0 軌跡風戰鬥畫面：右側頭像卡、頂部敵人資訊、左側行動順序、右下技能輪盤
+func _combat_style(bg: Color, border: Color, radius := 18, bw := 3) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = border
+	st.set_border_width_all(bw)
+	st.set_corner_radius_all(radius)
+	st.content_margin_left = 20
+	st.content_margin_right = 20
+	st.content_margin_top = 14
+	st.content_margin_bottom = 14
+	return st
+
+func _circle_button(text: String, size_px: float, bg: Color) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(size_px, size_px)
+	b.size = Vector2(size_px, size_px)
+	b.add_theme_font_size_override("font_size", 40 if size_px >= 170 else 34)
+	b.add_theme_color_override("font_color", Color(1, 0.97, 0.88))
+	b.add_theme_color_override("font_disabled_color", Color(0.75, 0.75, 0.75, 0.7))
+	b.add_theme_stylebox_override("normal", _combat_style(bg, Color(0.92, 0.74, 0.38, 0.95), int(size_px / 2.0), 4))
+	b.add_theme_stylebox_override("hover", _combat_style(bg.lightened(0.18), Color(1, 0.88, 0.5), int(size_px / 2.0), 5))
+	b.add_theme_stylebox_override("pressed", _combat_style(bg.darkened(0.2), Color(1, 0.9, 0.55), int(size_px / 2.0), 5))
+	b.add_theme_stylebox_override("disabled", _combat_style(Color(0.16, 0.18, 0.20, 0.75), Color(0.55, 0.52, 0.45, 0.6), int(size_px / 2.0), 3))
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	return b
+
+func _avatar_chip(glyph: String, bg: Color, size_px := 96.0) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(size_px, size_px)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	p.add_theme_stylebox_override("panel", _combat_style(bg, Color(0.95, 0.80, 0.45), int(size_px / 2.0), 4))
+	var l := Label.new()
+	l.name = "AvatarGlyph"
+	l.text = glyph
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", int(size_px * 0.44))
+	l.add_theme_color_override("font_color", Color(1, 0.98, 0.92))
+	p.add_child(l)
+	return p
+
+func _combat_bar(fill: Color, height := 30.0) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.min_value = 0
+	bar.max_value = 100
+	bar.value = 100
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, height)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_theme_stylebox_override("background", _combat_style(Color(0.05, 0.07, 0.10, 0.9), Color(0.85, 0.70, 0.40, 0.8), 10, 2))
+	bar.add_theme_stylebox_override("fill", _combat_style(fill, fill.lightened(0.25), 10, 1))
+	return bar
+
+func _party_card(card_name: String) -> Dictionary:
+	var card := PanelContainer.new()
+	card.name = card_name
+	card.add_theme_stylebox_override("panel", _combat_style(Color(0.03, 0.10, 0.16, 0.88), Color(0.88, 0.70, 0.38, 0.95), 20, 3))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	card.add_child(row)
+	var avatar := _avatar_chip("人", Color(0.10, 0.45, 0.50), 104)
+	avatar.name = "CardAvatar"
+	row.add_child(avatar)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 6)
+	row.add_child(col)
+	var nm := Label.new()
+	nm.name = "CardName"
+	nm.add_theme_font_size_override("font_size", 36)
+	nm.add_theme_color_override("font_color", Color(1, 0.95, 0.82))
+	col.add_child(nm)
+	var hp_bar := _combat_bar(Color(0.35, 0.85, 0.45))
+	hp_bar.name = "CardHpBar"
+	col.add_child(hp_bar)
+	var hp_text := Label.new()
+	hp_text.name = "CardHpText"
+	hp_text.add_theme_font_size_override("font_size", 30)
+	hp_text.add_theme_color_override("font_color", Color(0.85, 1, 0.88))
+	col.add_child(hp_text)
+	var mp_bar := _combat_bar(Color(0.30, 0.60, 1.0), 24)
+	mp_bar.name = "CardMpBar"
+	col.add_child(mp_bar)
+	var mp_text := Label.new()
+	mp_text.name = "CardMpText"
+	mp_text.add_theme_font_size_override("font_size", 28)
+	mp_text.add_theme_color_override("font_color", Color(0.78, 0.88, 1))
+	col.add_child(mp_text)
+	return {"card": card, "avatar": avatar, "name": nm, "hp_bar": hp_bar, "hp_text": hp_text, "mp_bar": mp_bar, "mp_text": mp_text}
+
 func _build_combat_overlay(layer: CanvasLayer) -> void:
-	var vbox := _panel_overlay(layer, "妖獸戰鬥")
-	_combat_overlay = vbox.get_meta("panel") as PanelContainer
-	# 戰鬥面板只佔下半部，上方保留 3D 對峙/動畫畫面
-	_combat_overlay.anchor_top = 0.52
+	# 全屏透明戰鬥層：3D 對峙畫面可見，UI 元件浮在四周（軌跡風）
+	var panel := PanelContainer.new()
+	panel.name = "CombatOverlay"
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.add_theme_stylebox_override("panel", _combat_style(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0))
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.visible = false
+	panel.z_index = 200
+	layer.add_child(panel)
+	_combat_overlay = panel
+	panel.visibility_changed.connect(func() -> void: _panel_visibility_changed(panel))
+	var root := Control.new()
+	root.name = "CombatRoot"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(root)
+	# 關閉（暫離戰鬥畫面，入口可重開）
+	var close := Button.new()
+	close.name = "PanelCloseButton"
+	close.text = "關閉"
+	close.custom_minimum_size = Vector2(190, 84)
+	close.position = Vector2(24, 24)
+	close.add_theme_font_size_override("font_size", 36)
+	close.add_theme_stylebox_override("normal", _combat_style(Color(0.05, 0.12, 0.20, 0.88), Color(0.88, 0.70, 0.38), 16, 3))
+	close.pressed.connect(func() -> void: panel.visible = false)
+	root.add_child(close)
+	# 頂部敵人資訊：名稱 / HP / 弱點
+	var enemy_panel := PanelContainer.new()
+	enemy_panel.name = "EnemyInfoPanel"
+	enemy_panel.anchor_left = 0.5
+	enemy_panel.anchor_right = 0.5
+	enemy_panel.offset_left = -300
+	enemy_panel.offset_right = 200
+	enemy_panel.offset_top = 24
+	enemy_panel.add_theme_stylebox_override("panel", _combat_style(Color(0.10, 0.05, 0.08, 0.90), Color(0.95, 0.55, 0.40, 0.95), 18, 3))
+	root.add_child(enemy_panel)
+	var ebox := VBoxContainer.new()
+	ebox.add_theme_constant_override("separation", 6)
+	enemy_panel.add_child(ebox)
+	var ename := Label.new()
+	ename.name = "EnemyInfoName"
+	ename.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ename.add_theme_font_size_override("font_size", 42)
+	ename.add_theme_color_override("font_color", Color(1, 0.82, 0.72))
+	ebox.add_child(ename)
+	var ehp := _combat_bar(Color(0.92, 0.35, 0.30), 34)
+	ehp.name = "EnemyHpBar"
+	ebox.add_child(ehp)
+	var ehp_text := Label.new()
+	ehp_text.name = "EnemyHpText"
+	ehp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ehp_text.add_theme_font_size_override("font_size", 32)
+	ehp_text.add_theme_color_override("font_color", Color(1, 0.92, 0.88))
+	ebox.add_child(ehp_text)
+	var weak := Label.new()
+	weak.name = "EnemyWeaknessLabel"
+	weak.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	weak.add_theme_font_size_override("font_size", 32)
+	weak.add_theme_color_override("font_color", Color(1, 0.88, 0.45))
+	ebox.add_child(weak)
+	# 左側行動順序頭像列
+	var turn_box := VBoxContainer.new()
+	turn_box.name = "TurnOrderBox"
+	turn_box.position = Vector2(28, 300)
+	turn_box.add_theme_constant_override("separation", 14)
+	root.add_child(turn_box)
+	var turn_title := Label.new()
+	turn_title.name = "TurnOrderTitle"
+	turn_title.text = "行動順序"
+	turn_title.add_theme_font_size_override("font_size", 30)
+	turn_title.add_theme_color_override("font_color", Color(1, 0.90, 0.65))
+	turn_box.add_child(turn_title)
+	# 右側角色頭像卡（主角 + 靈獸）
+	var party := VBoxContainer.new()
+	party.name = "PartyCards"
+	party.anchor_left = 1.0
+	party.anchor_right = 1.0
+	party.offset_left = -452
+	party.offset_right = -24
+	party.offset_top = 24
+	party.add_theme_constant_override("separation", 16)
+	root.add_child(party)
+	party.add_child(_party_card("PlayerCard")["card"])
+	party.add_child(_party_card("PetCard")["card"])
+	# 左下戰鬥紀錄
+	var log_panel := PanelContainer.new()
+	log_panel.name = "CombatLogPanel"
+	log_panel.anchor_top = 1.0
+	log_panel.anchor_bottom = 1.0
+	log_panel.offset_left = 24
+	log_panel.offset_right = 600
+	log_panel.offset_top = -300
+	log_panel.offset_bottom = -24
+	log_panel.add_theme_stylebox_override("panel", _combat_style(Color(0.03, 0.08, 0.14, 0.82), Color(0.88, 0.70, 0.38, 0.85), 18, 3))
+	root.add_child(log_panel)
 	var info := Label.new()
 	info.name = "CombatInfo"
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	info.add_theme_font_size_override("font_size", 32)
-	info.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
-	vbox.add_child(info)
+	info.add_theme_color_override("font_color", Color(1.0, 0.94, 0.82))
+	log_panel.add_child(info)
+	# 技能 / 道具子選單（輪盤上方彈出）
+	for menu_name in ["SkillMenu", "ItemMenu"]:
+		var menu := PanelContainer.new()
+		menu.name = menu_name
+		menu.anchor_left = 0.5
+		menu.anchor_right = 0.5
+		menu.anchor_top = 1.0
+		menu.anchor_bottom = 1.0
+		menu.offset_left = -470
+		menu.offset_right = 270
+		menu.offset_top = -1080
+		menu.offset_bottom = -640
+		menu.visible = false
+		menu.add_theme_stylebox_override("panel", _combat_style(Color(0.03, 0.09, 0.16, 0.94), Color(0.90, 0.72, 0.40), 20, 3))
+		root.add_child(menu)
+		var grid := GridContainer.new()
+		grid.name = menu_name + "Grid"
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("v_separation", 14)
+		menu.add_child(grid)
+	var skill_grid := root.find_child("SkillMenuGrid", true, false) as GridContainer
+	for skill in CombatManager.skills():
+		var sid := str(skill["id"])
+		var btn := Button.new()
+		btn.name = "Skill_" + sid
+		btn.custom_minimum_size = Vector2(340, 92)
+		btn.add_theme_font_size_override("font_size", 34)
+		btn.add_theme_stylebox_override("normal", _combat_style(Color(0.06, 0.20, 0.30, 0.95), Color(0.88, 0.70, 0.38), 16, 3))
+		btn.pressed.connect(_combat_skill.bind(sid))
+		skill_grid.add_child(btn)
+	var item_grid := root.find_child("ItemMenuGrid", true, false) as GridContainer
+	for item in InventoryManager.item_catalog():
+		var iid := str(item["id"])
+		var btn := Button.new()
+		btn.name = "Item_" + iid
+		btn.custom_minimum_size = Vector2(340, 92)
+		btn.add_theme_font_size_override("font_size", 34)
+		btn.add_theme_stylebox_override("normal", _combat_style(Color(0.10, 0.24, 0.18, 0.95), Color(0.88, 0.70, 0.38), 16, 3))
+		btn.pressed.connect(_combat_item.bind(iid))
+		item_grid.add_child(btn)
+	# 右下技能輪盤：中央攻擊，周圍技能/道具/捕捉/逃離
+	var wheel := Control.new()
+	wheel.name = "CombatWheel"
+	wheel.anchor_left = 1.0
+	wheel.anchor_right = 1.0
+	wheel.anchor_top = 1.0
+	wheel.anchor_bottom = 1.0
+	wheel.offset_left = -624
+	wheel.offset_right = -24
+	wheel.offset_top = -624
+	wheel.offset_bottom = -24
+	wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(wheel)
+	var attack_btn := _circle_button("攻擊", 196, Color(0.55, 0.16, 0.14, 0.95))
+	attack_btn.name = "AttackButton"
+	attack_btn.position = Vector2(202, 202)
+	attack_btn.pressed.connect(_combat_skill.bind("sword_qi"))
+	wheel.add_child(attack_btn)
+	var skill_btn := _circle_button("技能", 156, Color(0.08, 0.32, 0.48, 0.95))
+	skill_btn.name = "SkillWheelButton"
+	skill_btn.position = Vector2(222, 8)
+	skill_btn.pressed.connect(func() -> void: _toggle_combat_menu("SkillMenu"))
+	wheel.add_child(skill_btn)
+	var item_btn := _circle_button("道具", 156, Color(0.10, 0.42, 0.28, 0.95))
+	item_btn.name = "ItemWheelButton"
+	item_btn.position = Vector2(8, 222)
+	item_btn.pressed.connect(func() -> void: _toggle_combat_menu("ItemMenu"))
+	wheel.add_child(item_btn)
+	var capture_btn := _circle_button("捕捉", 156, Color(0.48, 0.32, 0.10, 0.95))
+	capture_btn.name = "CaptureBtn"
+	capture_btn.position = Vector2(436, 222)
+	capture_btn.pressed.connect(_combat_capture)
+	wheel.add_child(capture_btn)
+	var flee_btn := _circle_button("逃離", 156, Color(0.30, 0.30, 0.38, 0.95))
+	flee_btn.name = "FleeButton"
+	flee_btn.position = Vector2(222, 436)
+	flee_btn.pressed.connect(_combat_flee)
+	wheel.add_child(flee_btn)
+	# 結算獨立區塊（畫面中央）
 	var settle_panel := PanelContainer.new()
 	settle_panel.name = "CombatSettlementPanel"
-	settle_panel.add_theme_stylebox_override("panel", _hud_panel_style(0.95))
+	settle_panel.anchor_left = 0.5
+	settle_panel.anchor_right = 0.5
+	settle_panel.anchor_top = 0.5
+	settle_panel.anchor_bottom = 0.5
+	settle_panel.offset_left = -470
+	settle_panel.offset_right = 470
+	settle_panel.offset_top = -420
+	settle_panel.offset_bottom = 420
+	settle_panel.add_theme_stylebox_override("panel", _hud_panel_style(0.97))
 	settle_panel.visible = false
-	vbox.add_child(settle_panel)
+	root.add_child(settle_panel)
 	var settle_box := VBoxContainer.new()
-	settle_box.add_theme_constant_override("separation", 18)
+	settle_box.add_theme_constant_override("separation", 24)
 	settle_panel.add_child(settle_box)
 	var result := Label.new()
 	result.name = "CombatResult"
 	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	result.add_theme_font_size_override("font_size", 40)
+	result.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	result.add_theme_font_size_override("font_size", 44)
 	result.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 	result.visible = false
 	settle_box.add_child(result)
@@ -1614,51 +1895,28 @@ func _build_combat_overlay(layer: CanvasLayer) -> void:
 	var rematch_btn := Button.new()
 	rematch_btn.name = "CombatRematchButton"
 	rematch_btn.text = "再戰一場"
-	rematch_btn.custom_minimum_size = Vector2(360, 92)
-	rematch_btn.add_theme_font_size_override("font_size", 38)
+	rematch_btn.custom_minimum_size = Vector2(360, 100)
+	rematch_btn.add_theme_font_size_override("font_size", 40)
 	rematch_btn.pressed.connect(_combat_rematch)
 	settle_row.add_child(rematch_btn)
 	var settle_close := Button.new()
 	settle_close.name = "CombatCloseButton"
 	settle_close.text = "關閉結算"
-	settle_close.custom_minimum_size = Vector2(360, 92)
-	settle_close.add_theme_font_size_override("font_size", 38)
+	settle_close.custom_minimum_size = Vector2(360, 100)
+	settle_close.add_theme_font_size_override("font_size", 40)
 	settle_close.pressed.connect(_close_combat_settlement)
 	settle_row.add_child(settle_close)
-	for skill in CombatManager.skills():
-		var sid := str(skill["id"])
-		var btn := Button.new()
-		btn.name = "Skill_" + sid
-		btn.custom_minimum_size = Vector2(0, 76)
-		btn.add_theme_font_size_override("font_size", 32)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.pressed.connect(_combat_skill.bind(sid))
-		vbox.add_child(btn)
-	for item in InventoryManager.item_catalog():
-		var iid := str(item["id"])
-		var btn := Button.new()
-		btn.name = "Item_" + iid
-		btn.custom_minimum_size = Vector2(0, 68)
-		btn.add_theme_font_size_override("font_size", 30)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.pressed.connect(_combat_item.bind(iid))
-		vbox.add_child(btn)
-	var capture_btn := Button.new()
-	capture_btn.name = "CaptureBtn"
-	capture_btn.text = "捕捉靈獸"
-	capture_btn.custom_minimum_size = Vector2(0, 76)
-	capture_btn.add_theme_font_size_override("font_size", 32)
-	capture_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	capture_btn.pressed.connect(_combat_capture)
-	vbox.add_child(capture_btn)
-	var flee_btn := Button.new()
-	flee_btn.name = "FleeButton"
-	flee_btn.text = "逃離戰鬥"
-	flee_btn.custom_minimum_size = Vector2(0, 72)
-	flee_btn.add_theme_font_size_override("font_size", 32)
-	flee_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flee_btn.pressed.connect(_combat_flee)
-	vbox.add_child(flee_btn)
+
+func _toggle_combat_menu(menu_name: String) -> void:
+	for n in ["SkillMenu", "ItemMenu"]:
+		var menu := _combat_overlay.find_child(n, true, false) as PanelContainer
+		if menu:
+			menu.visible = (n == menu_name) and not menu.visible
+
+func _hide_combat_menus() -> void:
+	for n in ["SkillMenu", "ItemMenu"]:
+		var menu := _combat_overlay.find_child(n, true, false) as PanelContainer
+		if menu: menu.visible = false
 
 func _start_combat(zone_id: String) -> void:
 	var r := CombatManager.start_battle(character, zone_id)
@@ -1679,6 +1937,8 @@ func _start_combat(zone_id: String) -> void:
 	_player_combat_home = player.position
 	_spawn_enemy_visual()
 	_spawn_pet_visual()
+	if player.find_child("PlayerTargetRing", false, false) == null:
+		_target_ring(player, 0.95, Color(0.30, 0.95, 0.90, 0.9), "PlayerTargetRing")
 	_face_actor(player, _enemy_node.position)
 	_face_actor(_enemy_node, player.position)
 	if is_instance_valid(_pet_node): _face_actor(_pet_node, _enemy_node.position)
@@ -1692,7 +1952,7 @@ func _spawn_enemy_visual() -> void:
 	_enemy_node = Node3D.new()
 	var cam_dir := Vector3(sin(cam_yaw), 0, cos(cam_yaw)).normalized()
 	var side_dir := Vector3(cam_dir.z, 0, -cam_dir.x)
-	_enemy_node.position = player.position - cam_dir * 3.8 + side_dir * 1.65
+	_enemy_node.position = player.position - cam_dir * 5.4 + side_dir * 2.3
 	_enemy_combat_home = _enemy_node.position
 	add_child(_enemy_node)
 	var boss := bool(_battle.get("monster", {}).get("boss", false))
@@ -1714,6 +1974,23 @@ func _spawn_enemy_visual() -> void:
 	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	name_label.position = Vector3(0, 2.45 * sc, 0)
 	_enemy_node.add_child(name_label)
+	_target_ring(_enemy_node, 0.92 * sc, Color(1, 0.30, 0.22, 0.9), "EnemyTargetRing")
+
+func _target_ring(parent: Node3D, radius: float, color: Color, ring_name: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = ring_name
+	var torus := TorusMesh.new()
+	torus.inner_radius = radius * 0.88
+	torus.outer_radius = radius
+	mi.mesh = torus
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = color
+	mi.material_override = m
+	mi.position = Vector3(0, 0.08, 0)
+	parent.add_child(mi)
+	return mi
 
 func _spawn_damage_number(text: String, color: Color, at_enemy: bool) -> void:
 	var l := Label3D.new()
@@ -1734,54 +2011,144 @@ func _spawn_damage_number(text: String, color: Color, at_enemy: bool) -> void:
 func _refresh_combat_overlay() -> void:
 	if _combat_overlay == null or _battle.is_empty():
 		return
-	var info := _combat_overlay.find_child("CombatInfo", true, false) as Label
 	var pet := InventoryManager.active_pet(character)
+	var finished := bool(_battle.get("finished", false))
+	var settling := finished and _combat_settlement_ready
+	var monster: Dictionary = _battle.get("monster", {})
+	var ename := _combat_overlay.find_child("EnemyInfoName", true, false) as Label
+	if ename:
+		ename.text = str(monster.get("name", "妖獸")) + (" BOSS" if bool(monster.get("boss", false)) else "")
+	var ehp := _combat_overlay.find_child("EnemyHpBar", true, false) as ProgressBar
+	if ehp:
+		ehp.max_value = maxi(1, int(_battle["enemy_max_hp"]))
+		ehp.value = clampi(int(_battle["enemy_hp"]), 0, int(_battle["enemy_max_hp"]))
+	var ehp_text := _combat_overlay.find_child("EnemyHpText", true, false) as Label
+	if ehp_text:
+		ehp_text.text = "氣血 %d / %d" % [int(_battle["enemy_hp"]), int(_battle["enemy_max_hp"])]
+	var weak := _combat_overlay.find_child("EnemyWeaknessLabel", true, false) as Label
+	if weak:
+		var w := str(monster.get("weakness", ""))
+		weak.text = "弱點：" + (w if w != "" else "無")
+	var race_glyph: String = {"human": "人", "demon_beast": "妖", "demon": "魔"}.get(str(character.get("race", "human")), "人")
+	_fill_party_card("PlayerCard", race_glyph, Color(0.10, 0.45, 0.50),
+		"%s・%s" % [character.get("name", ""), character.get("realm", "")],
+		int(_battle["player_hp"]), int(_battle["player_max_hp"]),
+		int(_battle["player_mp"]), int(_battle["player_max_mp"]),
+		"護盾 %d" % int(_battle.get("shield", 0)) if int(_battle.get("shield", 0)) > 0 else "")
+	var pet_card := _combat_overlay.find_child("PetCard", true, false) as PanelContainer
+	if pet_card:
+		pet_card.visible = not pet.is_empty()
+		if not pet.is_empty():
+			_fill_party_card("PetCard", "獸", Color(0.55, 0.38, 0.12),
+				"%s Lv.%d" % [pet.get("name", "靈獸"), int(pet.get("level", 1))],
+				int(pet.get("hp", 100)), maxi(1, int(pet.get("hp", 100))),
+				0, 0, "助戰攻擊 %d" % int(pet.get("attack", 0)))
+	var turn_box := _combat_overlay.find_child("TurnOrderBox", true, false) as VBoxContainer
+	if turn_box:
+		for child in turn_box.get_children():
+			if child.name != "TurnOrderTitle":
+				turn_box.remove_child(child)
+				child.queue_free()
+		var title := turn_box.find_child("TurnOrderTitle", false, false) as Label
+		if title:
+			title.text = "行動順序・回合 %d" % int(_battle.get("turn", 1))
+		var actors: Array = [[race_glyph, Color(0.10, 0.45, 0.50), not combat_animating and not finished]]
+		if not pet.is_empty():
+			actors.append(["獸", Color(0.55, 0.38, 0.12), false])
+		actors.append(["敵", Color(0.55, 0.18, 0.16), combat_animating and not finished])
+		for a in actors:
+			var chip := _avatar_chip(str(a[0]), a[1], 118.0 if bool(a[2]) else 92.0)
+			chip.name = "TurnOrderChip"
+			if bool(a[2]):
+				chip.add_theme_stylebox_override("panel", _combat_style(a[1], Color(1, 0.85, 0.35), 59, 7))
+			turn_box.add_child(chip)
+	var info := _combat_overlay.find_child("CombatInfo", true, false) as Label
 	if info:
 		var log_lines: Array = _battle.get("log", []).slice(maxi(0, _battle.get("log", []).size() - 4))
-		info.text = "【%s】氣血 %d/%d\n%s　氣血 %d/%d　靈力 %d/%d%s\n出戰靈獸：%s\n%s" % [
-			_battle["monster"].get("name", ""), int(_battle["enemy_hp"]), int(_battle["enemy_max_hp"]),
-			character.get("name", ""), int(_battle["player_hp"]), int(_battle["player_max_hp"]),
-			int(_battle["player_mp"]), int(_battle["player_max_mp"]),
-			"　護盾 %d" % int(_battle.get("shield", 0)) if int(_battle.get("shield", 0)) > 0 else "",
-			"%s Lv.%d" % [pet.get("name", ""), int(pet.get("level", 1))] if not pet.is_empty() else "無",
-			"\n".join(log_lines)]
-	var finished := bool(_battle.get("finished", false))
+		info.text = "\n".join(log_lines)
+		info.visible = not settling
+	var log_panel := _combat_overlay.find_child("CombatLogPanel", true, false) as PanelContainer
+	if log_panel:
+		log_panel.visible = not settling
 	var result := _combat_overlay.find_child("CombatResult", true, false) as Label
 	if result:
-		result.visible = finished and _combat_settlement_ready
+		result.visible = settling
 		result.text = _combat_result_text if _combat_result_text != "" else ("戰鬥勝利！" if _battle.get("victory", false) else "戰鬥結束")
 	var settle_row := _combat_overlay.find_child("CombatSettlementRow", true, false) as HBoxContainer
-	if settle_row: settle_row.visible = finished and _combat_settlement_ready
+	if settle_row:
+		settle_row.visible = settling
 	var settle_panel := _combat_overlay.find_child("CombatSettlementPanel", true, false) as PanelContainer
-	if settle_panel: settle_panel.visible = finished and _combat_settlement_ready
-	var info2 := _combat_overlay.find_child("CombatInfo", true, false) as Label
-	if info2: info2.visible = not (finished and _combat_settlement_ready)
+	if settle_panel:
+		settle_panel.visible = settling
+	if settling:
+		_hide_combat_menus()
+	var wheel := _combat_overlay.find_child("CombatWheel", true, false) as Control
+	if wheel:
+		wheel.visible = not settling
+	var busy := combat_animating or finished
+	for bn in ["AttackButton", "SkillWheelButton", "ItemWheelButton"]:
+		var wb := _combat_overlay.find_child(bn, true, false) as Button
+		if wb:
+			wb.disabled = busy
 	var flee := _combat_overlay.find_child("FleeButton", true, false) as Button
 	if flee:
-		flee.disabled = finished or combat_animating
-		flee.visible = not (finished and _combat_settlement_ready)
+		flee.disabled = busy
+		flee.visible = not settling
 	var header_close := _combat_overlay.find_child("PanelCloseButton", true, false) as Button
-	if header_close: header_close.disabled = false
+	if header_close:
+		header_close.disabled = false
 	for skill in CombatManager.skills():
 		var btn := _combat_overlay.find_child("Skill_" + str(skill["id"]), true, false) as Button
 		if btn:
 			var cd := int(_battle.get("cooldowns", {}).get(str(skill["id"]), 0))
 			var locked := int(character.get("realm_index", 0)) < int(skill.get("min_realm", 0))
-			btn.text = "%s（靈力%d%s）%s" % [skill["name"], int(skill.get("mp_cost", 0)),
-				"・冷卻%d" % cd if cd > 0 else "", "・未習得" if locked else ""]
-			btn.disabled = combat_animating or _battle.get("finished", false) or cd > 0 or locked or int(_battle["player_mp"]) < int(skill.get("mp_cost", 0))
-			btn.visible = not (finished and _combat_settlement_ready)
+			btn.text = "%s\n靈力%d%s%s" % [skill["name"], int(skill.get("mp_cost", 0)), "・冷卻%d" % cd if cd > 0 else "", "・未習得" if locked else ""]
+			btn.disabled = busy or cd > 0 or locked or int(_battle["player_mp"]) < int(skill.get("mp_cost", 0))
+			btn.visible = not settling
 	for item in InventoryManager.item_catalog():
 		var btn := _combat_overlay.find_child("Item_" + str(item["id"]), true, false) as Button
 		if btn:
-			btn.text = "%s ×%d（%s）" % [item["name"], InventoryManager.item_count(character, str(item["id"])), item.get("desc", "")]
-			btn.disabled = combat_animating or _battle.get("finished", false) or InventoryManager.item_count(character, str(item["id"])) <= 0
-			btn.visible = not (finished and _combat_settlement_ready)
+			btn.text = "%s ×%d" % [item["name"], InventoryManager.item_count(character, str(item["id"]))]
+			btn.disabled = busy or InventoryManager.item_count(character, str(item["id"])) <= 0
+			btn.visible = not settling
 	var cap := _combat_overlay.find_child("CaptureBtn", true, false) as Button
 	if cap:
-		cap.text = "捕捉靈獸（成功率 %d%%）" % int(round(CombatManager.capture_chance(character, _battle) * 100.0))
-		cap.disabled = combat_animating or _battle.get("finished", false)
-		cap.visible = not (finished and _combat_settlement_ready)
+		cap.text = "捕捉\n%d%%" % int(round(CombatManager.capture_chance(character, _battle) * 100.0))
+		cap.disabled = busy
+		cap.visible = not settling
+
+func _fill_party_card(card_name: String, glyph: String, color: Color, title: String, hp: int, max_hp: int, mp: int, max_mp: int, extra: String) -> void:
+	var card := _combat_overlay.find_child(card_name, true, false) as PanelContainer
+	if card == null:
+		return
+	var avatar := card.find_child("CardAvatar", true, false) as PanelContainer
+	if avatar:
+		avatar.add_theme_stylebox_override("panel", _combat_style(color, Color(0.95, 0.80, 0.45), 52, 4))
+		var g := avatar.find_child("AvatarGlyph", true, false) as Label
+		if g:
+			g.text = glyph
+	var nm := card.find_child("CardName", true, false) as Label
+	if nm:
+		nm.text = title
+	var hp_bar := card.find_child("CardHpBar", true, false) as ProgressBar
+	if hp_bar:
+		hp_bar.max_value = maxi(1, max_hp)
+		hp_bar.value = clampi(hp, 0, maxi(1, max_hp))
+	var hp_text := card.find_child("CardHpText", true, false) as Label
+	if hp_text:
+		hp_text.text = "氣血 %d / %d" % [hp, max_hp]
+	var mp_bar := card.find_child("CardMpBar", true, false) as ProgressBar
+	if mp_bar:
+		mp_bar.visible = max_mp > 0
+		mp_bar.max_value = maxi(1, max_mp)
+		mp_bar.value = clampi(mp, 0, maxi(1, max_mp))
+	var mp_text := card.find_child("CardMpText", true, false) as Label
+	if mp_text:
+		mp_text.visible = max_mp > 0 or extra != ""
+		if max_mp > 0:
+			mp_text.text = "靈力 %d / %d" % [mp, max_mp] + ("　" + extra if extra != "" else "")
+		else:
+			mp_text.text = extra
 
 func _combat_events(r: Dictionary) -> void:
 	if not r.get("ok", false):
@@ -1812,10 +2179,12 @@ func _combat_events(r: Dictionary) -> void:
 
 func _combat_skill(skill_id: String) -> void:
 	if combat_animating or _battle.is_empty() or _battle.get("finished", false): return
+	_hide_combat_menus()
 	_combat_events(CombatManager.use_skill(character, _battle, skill_id))
 
 func _combat_item(item_id: String) -> void:
 	if combat_animating or _battle.is_empty() or _battle.get("finished", false): return
+	_hide_combat_menus()
 	_combat_events(CombatManager.use_item(character, _battle, item_id))
 
 func _combat_capture() -> void:
@@ -1824,6 +2193,8 @@ func _combat_capture() -> void:
 
 func _close_combat_settlement() -> void:
 	if combat_animating: return
+	var pring := player.find_child("PlayerTargetRing", false, false)
+	if pring: pring.queue_free()
 	_combat_overlay.visible = false
 	_battle = {}
 	_combat_result_text = ""
@@ -1905,6 +2276,7 @@ func _spawn_pet_visual() -> void:
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position = Vector3(0, 1.85, 0)
 	_pet_node.add_child(label)
+	_target_ring(_pet_node, 1.05, Color(1, 0.80, 0.30, 0.9), "PetTargetRing")
 
 func _combat_particles(pos: Vector3, color: Color, amount := 28, speed := 2.4) -> void:
 	var pp := CPUParticles3D.new()
