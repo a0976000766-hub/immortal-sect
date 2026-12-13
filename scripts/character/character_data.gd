@@ -57,6 +57,11 @@ static func generate(rng: RandomNumberGenerator = null, race: String = "", facti
 		"age_years": rng.randi_range(12, 20),
 		"cultivation": 0,
 		"alive": true,
+		"calendar": {"year": 1, "month": 1, "day": 1, "hour": 8.0},
+		"elapsed_game_hours": 0.0,
+		"lifespan_bonus_years": 0.0,
+		"death_records": [],
+		"reincarnation_ready": false,
 		"reincarnations": 0,
 	}
 

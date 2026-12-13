@@ -38,7 +38,8 @@ static func save_character(slot: int, character: Dictionary, path: String = SAVE
 	if slot < 0 or slot >= MAX_SLOTS:
 		return false
 	var data := load_all(path)
-	data["slots"][str(slot)] = {"character": character, "saved_at": Time.get_datetime_string_from_system()}
+	character["last_saved_unix"] = Time.get_unix_time_from_system()
+	data["slots"][str(slot)] = {"character": character, "saved_at": Time.get_datetime_string_from_system(), "saved_at_unix": character["last_saved_unix"]}
 	return save_all(data, path)
 
 static func load_character(slot: int, path: String = SAVE_PATH) -> Dictionary:

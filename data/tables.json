@@ -100,19 +100,19 @@
     "飛升": 2560
   },
   "cultivation": {
-    "base_rate_per_second": 2.0,
+    "base_rate_per_second": 0.14,
     "meditation_multiplier": 5.0,
     "aptitude_base": 0.5,
     "aptitude_scale": 0.01,
     "realm_required": [
       100,
-      300,
-      800,
-      2000,
-      5000,
-      12000,
+      400,
+      1200,
+      3500,
+      10000,
       30000,
-      80000,
+      90000,
+      270000,
       0
     ],
     "breakthrough_success": [
@@ -138,6 +138,34 @@
       "火靈根": 1.25,
       "土靈根": 1.15,
       "雜靈根": 0.7
+    },
+    "offline_rate_fraction": 0.5
+  },
+  "time": {
+    "real_seconds_per_game_hour": 60,
+    "days_per_month": 30,
+    "months_per_year": 12,
+    "start_year": 1,
+    "start_month": 1,
+    "start_day": 1,
+    "start_hour": 8.0,
+    "offline_cap_real_hours": 72,
+    "seasons": [
+      "春",
+      "夏",
+      "秋",
+      "冬"
+    ]
+  },
+  "lifespan_items": {
+    "延壽丹": {
+      "years": 10
+    },
+    "延壽靈果": {
+      "years": 50
+    },
+    "萬年靈芝": {
+      "years": 500
     }
   }
 }

@@ -21,6 +21,13 @@ var _break_btn: Button
 var _toast: Label
 var _save_timer := 0.0
 var _waterfalls: Array = []
+var _sky_mat: ProceduralSkyMaterial
+var _env: Environment
+var _sun: DirectionalLight3D
+var _time_label: Label
+var _death_overlay: PanelContainer
+var _toast_timer := 0.0
+var _pending_offline: Dictionary = {}
 
 static func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -82,7 +89,9 @@ func _ready() -> void:
 	character = GameState.current_character
 	if character.is_empty():
 		character = CharacterData.generate()
-	CultivationManager.ensure_fields(character)
+	GameTimeManager.ensure_fields(character)
+	var offline := GameTimeManager.settle_offline(character)
+	_pending_offline = offline
 	_build_environment()
 	_build_plaza()
 	player = ChibiCharacter.new()
@@ -102,6 +111,8 @@ func _build_environment() -> void:
 	var e := Environment.new()
 	var sky := Sky.new()
 	var mat := ProceduralSkyMaterial.new()
+	_sky_mat = mat
+	_env = e
 	mat.sky_top_color = Color(0.16, 0.42, 0.85)
 	mat.sky_horizon_color = Color(0.72, 0.86, 0.98)
 	mat.ground_bottom_color = Color(0.25, 0.42, 0.35)
@@ -118,6 +129,7 @@ func _build_environment() -> void:
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
+	_sun = sun
 	sun.rotation_degrees = Vector3(-50, -30, 0)
 	sun.light_energy = 0.7
 	add_child(sun)
@@ -136,11 +148,34 @@ func _building(pos: Vector3, w: float, h: float, wall: Color, roof: Color, rot_y
 	var roof2 := PrismMesh.new()
 	roof2.size = Vector3(w * 0.8, h * 0.3, w * 0.6)
 	_add(b, roof2, roof.lightened(0.08), Vector3(0, h + h * 0.5, 0), Vector3.ONE)
-	# 門窗
-	_add(b, _box(Vector3(w * 0.22, h * 0.55, 0.08)), Color(0.30, 0.18, 0.12), Vector3(0, h * 0.28, w * 0.37))
+	# 台基 + 屋簷 + 脊飾
+	_add(b, _box(Vector3(w * 1.12, 0.35, w * 0.84)), Color(0.62, 0.60, 0.56), Vector3(0, 0.17, 0))
+	_add(b, _box(Vector3(w * 1.34, 0.16, w * 1.02)), roof.darkened(0.18), Vector3(0, h + 0.02, 0))
+	_add(b, _box(Vector3(w * 0.55, 0.22, 0.30)), roof.darkened(0.25), Vector3(0, h * 1.62, 0))
 	for side in [-1.0, 1.0]:
-		_add(b, _box(Vector3(w * 0.18, h * 0.3, 0.08)), Color(1.0, 0.85, 0.55), Vector3(w * 0.3 * side, h * 0.55, w * 0.37))
-		_add(b, _cyl(0.14, 0.16, h), Color(0.72, 0.25, 0.22), Vector3(w * 0.46 * side, h * 0.5, w * 0.40))
+		_add(b, _sphere(0.17), Color(0.90, 0.72, 0.35), Vector3(w * 0.30 * side, h * 1.66, 0))
+		# 翹角
+		_add(b, _box(Vector3(0.55, 0.13, 0.30)), roof.darkened(0.12), Vector3(w * 0.66 * side, h + 0.22, w * 0.46), Vector3.ONE, Vector3(0, 0, -0.5 * side))
+	# 匾額 + 門（門框/門板/門環）+ 台階
+	_add(b, _box(Vector3(w * 0.34, h * 0.14, 0.10)), Color(0.16, 0.30, 0.34), Vector3(0, h * 0.86, w * 0.38))
+	_add(b, _box(Vector3(w * 0.30, h * 0.10, 0.12)), Color(0.90, 0.74, 0.40), Vector3(0, h * 0.86, w * 0.39))
+	_add(b, _box(Vector3(w * 0.28, h * 0.62, 0.10)), Color(0.42, 0.26, 0.16), Vector3(0, h * 0.31, w * 0.37))
+	_add(b, _box(Vector3(w * 0.22, h * 0.55, 0.12)), Color(0.30, 0.18, 0.12), Vector3(0, h * 0.28, w * 0.38))
+	for side in [-1.0, 1.0]:
+		_add(b, _sphere(0.07), Color(0.92, 0.76, 0.38), Vector3(w * 0.05 * side, h * 0.34, w * 0.45))
+	_add(b, _box(Vector3(w * 0.4, 0.16, 0.7)), Color(0.70, 0.68, 0.62), Vector3(0, 0.08, w * 0.55))
+	# 窗框格柵 + 柱子（前排四柱 + 柱礎）
+	for side in [-1.0, 1.0]:
+		var wx: float = w * 0.31 * side
+		_add(b, _box(Vector3(w * 0.22, h * 0.36, 0.09)), Color(0.42, 0.26, 0.16), Vector3(wx, h * 0.55, w * 0.37))
+		_add(b, _box(Vector3(w * 0.18, h * 0.30, 0.11)), Color(1.0, 0.86, 0.58), Vector3(wx, h * 0.55, w * 0.38))
+		for k in range(3):
+			_add(b, _box(Vector3(0.045, h * 0.30, 0.13)), Color(0.42, 0.26, 0.16), Vector3(wx + (float(k) - 1.0) * w * 0.055, h * 0.55, w * 0.39))
+		_add(b, _box(Vector3(w * 0.18, 0.045, 0.13)), Color(0.42, 0.26, 0.16), Vector3(wx, h * 0.55, w * 0.39))
+	for fx in [-0.46, -0.16, 0.16, 0.46]:
+		_add(b, _cyl(0.20, 0.23, 0.30), Color(0.62, 0.60, 0.56), Vector3(w * fx, 0.15, w * 0.42))
+		_add(b, _cyl(0.14, 0.16, h), Color(0.72, 0.25, 0.22), Vector3(w * fx, h * 0.5, w * 0.42))
+		_add(b, _box(Vector3(0.42, 0.18, 0.42)), Color(0.55, 0.36, 0.22), Vector3(w * fx, h - 0.05, w * 0.42))
 
 func _build_plaza() -> void:
 	# 草地 + 廣場石盤 + 太極環紋
@@ -272,37 +307,58 @@ func _build_scenery() -> void:
 		clouds.append(_xf(Vector3(cos(a) * r, 9.5 + (i % 4) * 1.8, sin(a) * r), Vector3(1.8, 0.45, 1.2), a))
 	_multimesh(_sphere(2.4), Color(1, 1, 1, 0.92), clouds)
 
+func _hud_panel_style() -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.04, 0.10, 0.16, 0.72)
+	st.border_color = Color(0.85, 0.68, 0.35, 0.9)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(16)
+	return st
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var info := Label.new()
-	_info = info
-	info.add_theme_font_size_override("font_size", 40)
-	info.add_theme_color_override("font_color", Color(1, 0.96, 0.85))
-	info.add_theme_color_override("font_shadow_color", Color(0.05, 0.08, 0.15))
-	info.add_theme_constant_override("shadow_offset_x", 2)
-	info.add_theme_constant_override("shadow_offset_y", 2)
-	info.position = Vector2(28, 20)
-	layer.add_child(info)
+	# 左上資訊面板（角色+修為+時間壽元同一區，不與訊息重疊）
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _hud_panel_style())
+	panel.position = Vector2(20, 20)
+	panel.custom_minimum_size = Vector2(620, 0)
+	layer.add_child(panel)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 6)
+	panel.add_child(vbox)
+	_info = Label.new()
+	_info.add_theme_font_size_override("font_size", 36)
+	_info.add_theme_color_override("font_color", Color(1, 0.96, 0.85))
+	vbox.add_child(_info)
 	_bar = ProgressBar.new()
 	_bar.min_value = 0
 	_bar.max_value = 100
-	_bar.custom_minimum_size = Vector2(560, 44)
-	_bar.position = Vector2(28, 138)
+	_bar.custom_minimum_size = Vector2(580, 40)
 	_bar.show_percentage = false
-	layer.add_child(_bar)
+	vbox.add_child(_bar)
 	_bar_label = Label.new()
-	_bar_label.add_theme_font_size_override("font_size", 30)
+	_bar_label.add_theme_font_size_override("font_size", 28)
 	_bar_label.add_theme_color_override("font_color", Color(1, 0.97, 0.88))
-	_bar_label.position = Vector2(36, 142)
-	layer.add_child(_bar_label)
+	vbox.add_child(_bar_label)
+	_time_label = Label.new()
+	_time_label.add_theme_font_size_override("font_size", 28)
+	_time_label.add_theme_color_override("font_color", Color(0.85, 0.93, 1.0))
+	vbox.add_child(_time_label)
+	# 訊息區：面板下方置中，獨立分區
 	_toast = Label.new()
 	_toast.add_theme_font_size_override("font_size", 34)
 	_toast.add_theme_color_override("font_color", Color(1, 0.90, 0.45))
+	_toast.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	_toast.add_theme_constant_override("shadow_offset_x", 2)
+	_toast.add_theme_constant_override("shadow_offset_y", 2)
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast.position = Vector2(-300, 90)
-	_toast.custom_minimum_size = Vector2(600, 50)
+	_toast.offset_left = -420
+	_toast.offset_right = 420
+	_toast.offset_top = 395
+	_toast.offset_bottom = 475
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layer.add_child(_toast)
 	_meditate_btn = Button.new()
 	_meditate_btn.text = "打坐修煉"
@@ -320,7 +376,6 @@ func _build_hud() -> void:
 	_break_btn.position = Vector2(-288, -120)
 	_break_btn.pressed.connect(_try_breakthrough)
 	layer.add_child(_break_btn)
-	_refresh_hud()
 	var hint := Label.new()
 	hint.text = "WASD / 方向鍵 / 搖桿移動・長壓搖桿可移位"
 	hint.add_theme_font_size_override("font_size", 24)
@@ -334,10 +389,92 @@ func _build_hud() -> void:
 	back.add_theme_font_size_override("font_size", 28)
 	back.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	back.position = Vector2(-248, 20)
-	back.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	back.pressed.connect(func() -> void:
+		_save_now()
+		get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	layer.add_child(back)
 	joystick = SectJoystick.new()
 	layer.add_child(joystick)
+	_build_death_overlay(layer)
+	_refresh_hud()
+	_apply_day_night()
+	if float(_pending_offline.get("offline_real_seconds", 0)) >= 60.0:
+		_show_toast("離線修煉：遊戲時間 +%d 小時，修為 +%d" % [int(_pending_offline["game_hours"]), int(_pending_offline["cultivation_gained"])])
+	if DeathManager.is_dead(character):
+		_show_death()
+
+func _build_death_overlay(layer: CanvasLayer) -> void:
+	_death_overlay = PanelContainer.new()
+	_death_overlay.add_theme_stylebox_override("panel", _hud_panel_style())
+	_death_overlay.set_anchors_preset(Control.PRESET_CENTER)
+	_death_overlay.offset_left = -340
+	_death_overlay.offset_right = 340
+	_death_overlay.offset_top = -190
+	_death_overlay.offset_bottom = 190
+	_death_overlay.visible = false
+	layer.add_child(_death_overlay)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 18)
+	_death_overlay.add_child(vbox)
+	var title := Label.new()
+	title.name = "DeathTitle"
+	title.text = "壽元耗盡"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 52)
+	title.add_theme_color_override("font_color", Color(0.98, 0.86, 0.52))
+	vbox.add_child(title)
+	var desc := Label.new()
+	desc.name = "DeathDesc"
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.add_theme_font_size_override("font_size", 30)
+	desc.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
+	vbox.add_child(desc)
+	var btn := Button.new()
+	btn.text = "返回主選單"
+	btn.custom_minimum_size = Vector2(360, 76)
+	btn.add_theme_font_size_override("font_size", 32)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.pressed.connect(func() -> void:
+		_save_now()
+		get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	vbox.add_child(btn)
+
+func _show_death() -> void:
+	meditating = false
+	if _death_overlay:
+		var rec: Dictionary = character.get("death_record", {})
+		var desc := _death_overlay.find_child("DeathDesc") as Label
+		if desc:
+			desc.text = "%s 於 %s 壽元耗盡，享年 %d 歲（%s）。\n死亡紀錄已保存，輪迴轉世將於 Phase 7 開啟。" % [character.get("name", ""), rec.get("calendar", ""), int(rec.get("age_years", 0)), rec.get("realm", "")]
+		_death_overlay.visible = true
+
+func _apply_day_night() -> void:
+	if _sky_mat == null: return
+	var h := CalendarManager.hour(character)
+	# 關鍵幀：0夜 6黎明 12正午 18黃昏 24夜
+	var keys := [
+		[0.0, Color(0.02, 0.05, 0.16), Color(0.10, 0.16, 0.32), 0.12],
+		[6.0, Color(0.35, 0.45, 0.75), Color(0.98, 0.72, 0.50), 0.45],
+		[12.0, Color(0.16, 0.42, 0.85), Color(0.72, 0.86, 0.98), 0.75],
+		[18.0, Color(0.25, 0.30, 0.62), Color(0.98, 0.60, 0.42), 0.45],
+		[24.0, Color(0.02, 0.05, 0.16), Color(0.10, 0.16, 0.32), 0.12],
+	]
+	for i in range(keys.size() - 1):
+		var a: Array = keys[i]
+		var b: Array = keys[i + 1]
+		if h >= float(a[0]) and h <= float(b[0]):
+			var t := (h - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001)
+			_sky_mat.sky_top_color = (a[1] as Color).lerp(b[1], t)
+			_sky_mat.sky_horizon_color = (a[2] as Color).lerp(b[2], t)
+			_sky_mat.ground_horizon_color = _sky_mat.sky_horizon_color
+			if _env:
+				_env.ambient_light_energy = lerpf(float(a[3]), float(b[3]), t)
+				_env.fog_light_color = _sky_mat.sky_horizon_color
+			if _sun:
+				_sun.light_energy = lerpf(0.08, 0.7, clampf(sin(PI * clampf((h - 6.0) / 12.0, 0.0, 1.0)), 0.0, 1.0))
+				_sun.rotation_degrees = Vector3(-15.0 - 55.0 * clampf((h - 6.0) / 12.0, 0.0, 1.0), -30, 0)
+			return
 
 func input_direction() -> Vector2:
 	var dir := Vector2.ZERO
@@ -389,11 +526,15 @@ func _refresh_hud() -> void:
 	_info.text = "%s・%s・%s\n%s・%s・資質%d" % [character.get("name", ""), character.get("race_name", ""), character.get("realm", ""), character.get("sect", ""), character.get("spirit_root", ""), int(character.get("aptitude", 0))]
 	_bar.value = CultivationManager.progress(character) * 100.0
 	_bar_label.text = "修為 %d / %d（效率 %.2f%s）" % [int(character.get("cultivation", 0)), int(CultivationManager.required(character)), CultivationManager.efficiency(character), "・打坐中" if meditating else ""]
-	_break_btn.disabled = not CultivationManager.can_breakthrough(character)
+	if _time_label:
+		_time_label.text = "%s\n%s" % [CalendarManager.format(character), LifespanManager.format(character)]
+	_break_btn.disabled = not CultivationManager.can_breakthrough(character) or DeathManager.is_dead(character)
 	_meditate_btn.text = "停止打坐" if meditating else "打坐修煉"
 
 func _show_toast(msg: String) -> void:
-	if _toast: _toast.text = msg
+	if _toast:
+		_toast.text = msg
+		_toast_timer = 4.0
 
 func _toggle_meditate() -> void:
 	meditating = not meditating
@@ -417,8 +558,20 @@ func _save_now() -> void:
 	SaveManager.save_character(GameState.current_slot, character)
 
 func _process(delta: float) -> void:
+	if DeathManager.is_dead(character):
+		_refresh_hud()
+		_update_camera(delta)
+		return
 	apply_move(input_direction(), delta)
 	CultivationManager.gain(character, delta, meditating)
+	var adv := GameTimeManager.advance_real_seconds(character, delta)
+	if bool(adv.get("died", false)):
+		_show_death()
+		_save_now()
+	_apply_day_night()
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0 and _toast: _toast.text = ""
 	_save_timer += delta
 	if _save_timer >= 5.0:
 		_save_timer = 0.0
