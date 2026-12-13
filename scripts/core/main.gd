@@ -78,7 +78,7 @@ func show_create() -> void:
 		show_create())
 	_button("確認創建，進入宗門", func() -> void:
 		SaveManager.save_character(0, pending)
-		_enter_world(pending))
+		_enter_world(pending, 0))
 	_button("返回主選單", func() -> void: show_menu())
 
 func show_slots() -> void:
@@ -90,20 +90,21 @@ func show_slots() -> void:
 			_label("槽位 %d：空" % (slot + 1), 28)
 		else:
 			_button("槽位 %d：%s（%s・%s）" % [slot + 1, c["name"], c["race_name"], c["realm"]],
-				func() -> void: show_overview(c))
+				func() -> void: show_overview(c, slot))
 	_button("返回主選單", func() -> void: show_menu())
 
-func show_overview(c: Dictionary) -> void:
+func show_overview(c: Dictionary, slot: int = 0) -> void:
 	_clear()
 	_title(c["name"], 48)
 	_label(_describe(c), 30)
 	var life := GameTables.lifespan(c["race"], int(c["realm_index"]))
-	_label("境界：%s　年齡：%d 歲　壽元上限：%d 年" % [c["realm"], int(c["age_years"]), life], 28)
-	_button("進入宗門", func() -> void: _enter_world(c))
+	_label("境界：%s　修為：%d/%d　年齡：%d 歲　壽元上限：%d 年" % [c["realm"], int(c.get("cultivation", 0)), int(CultivationManager.required(c)), int(c["age_years"]), life], 28)
+	_button("進入宗門", func() -> void: _enter_world(c, slot))
 	_button("返回主選單", func() -> void: show_menu())
 
-func _enter_world(c: Dictionary) -> void:
+func _enter_world(c: Dictionary, slot: int = 0) -> void:
 	GameState.current_character = c
+	GameState.current_slot = slot
 	get_tree().change_scene_to_file("res://scenes/world.tscn")
 
 func _describe(c: Dictionary) -> String:

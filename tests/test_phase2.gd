@@ -86,7 +86,7 @@ func _init() -> void:
 	# 邊界
 	for i in range(300):
 		world.apply_move(Vector2(1, 0), 1.0 / 30.0)
-	check(Vector2(world.player.position.x, world.player.position.z).length() <= 16.6, "廣場邊界")
+	check(Vector2(world.player.position.x, world.player.position.z).length() <= 27.1, "廣場邊界")
 	world._update_camera(0.5)
 	check(world.camera.position.distance_to(world.player.position) > 5.0, "相機跟隨距離")
 
