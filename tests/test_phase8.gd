@@ -26,6 +26,9 @@ func _init() -> void:
 	check(r.get("ok", false) and SectManager.count_of(c, "herb_garden") == 1, "建造靈藥園")
 	check(SectManager.resource(c, "靈石") == 400, "建造扣資源")
 	var bid := int(r["building"]["id"])
+	SectManager.add_resource(c, "靈石", 1000)
+	var hall_r := SectManager.build(c, "hall")
+	SectManager.upgrade(c, int(hall_r["building"]["id"]))
 	var up := SectManager.upgrade(c, bid)
 	check(up.get("ok", false) and int(SectManager.find_building(c, bid)["level"]) == 2, "升級建築")
 	var rot0 := float(SectManager.find_building(c, bid)["rot"])
@@ -45,7 +48,7 @@ func _init() -> void:
 	check(SectManager.resource(c, "靈石") > 10, "拆除返還資源")
 	# 存檔佈局保存
 	SectManager.add_resource(c, "靈石", 1000)
-	SectManager.build(c, "hall", Vector2(-9, 10), 0.5)
+	SectManager.latest_of(c, "hall")["rot"] = 0.5
 	SaveManager.save_character(2, c)
 	var loaded := SaveManager.load_character(2)
 	check(SectManager.count_of(loaded, "hall") == 1 and absf(float(SectManager.latest_of(loaded, "hall")["rot"]) - 0.5) < 0.01, "存檔保存建築佈局")

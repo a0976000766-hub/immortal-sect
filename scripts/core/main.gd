@@ -5,7 +5,7 @@ var screen: VBoxContainer
 var pending: Dictionary = {}
 var pending_race := ""
 var pending_faction := ""
-const VERSION := "v1.2.1"
+const VERSION := "v1.3.0"
 var _showcase_char: ChibiCharacter
 var _showcase_time := 0.0
 

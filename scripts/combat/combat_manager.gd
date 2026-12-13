@@ -26,8 +26,8 @@ static func stats(c: Dictionary) -> Dictionary:
 	var eq := InventoryManager.equipment_stats(c)
 	var max_hp := int(cfg.get("base_hp", 120)) + realm * int(cfg.get("hp_per_realm", 90)) + int(eq["hp"]) + int(float(c.get("aptitude", 50)) * 0.6)
 	var max_mp := int(cfg.get("base_mp", 60)) + realm * int(cfg.get("mp_per_realm", 35)) + int(eq["mp"])
-	var attack := int(cfg.get("base_attack", 18)) + realm * int(cfg.get("attack_per_realm", 16)) + int(eq["attack"]) + int(float(c.get("aptitude", 50)) * 0.15)
-	var defense := int(cfg.get("base_defense", 6)) + realm * int(cfg.get("defense_per_realm", 5)) + int(eq["defense"])
+	var attack := SectManager.attack_bonus(c) + int(cfg.get("base_attack", 18)) + realm * int(cfg.get("attack_per_realm", 16)) + int(eq["attack"]) + int(float(c.get("aptitude", 50)) * 0.15)
+	var defense := SectManager.defense_bonus(c) + int(cfg.get("base_defense", 6)) + realm * int(cfg.get("defense_per_realm", 5)) + int(eq["defense"])
 	var st: Dictionary = c["combat"]
 	if int(st.get("hp", -1)) < 0 or int(st["hp"]) > max_hp: st["hp"] = max_hp
 	if int(st.get("mp", -1)) < 0 or int(st["mp"]) > max_mp: st["mp"] = max_mp

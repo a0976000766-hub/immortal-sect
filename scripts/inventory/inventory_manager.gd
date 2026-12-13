@@ -50,7 +50,7 @@ static func active_backpack(c: Dictionary) -> Dictionary:
 	return best
 
 static func capacity(c: Dictionary) -> int:
-	return backpack_capacity_of(active_backpack(c))
+	return backpack_capacity_of(active_backpack(c)) + SectManager.backpack_bonus(c)
 
 static func _stack_slots(count: int, stack_max: int) -> int:
 	return int(ceil(float(maxi(count, 0)) / float(maxi(stack_max, 1)))) if count > 0 else 0
@@ -236,15 +236,15 @@ static func make_equipment(eq_id: String, quality: String, affixes: Array) -> Di
 		eq[str(a["stat"])] = int(eq.get(str(a["stat"]), 0)) + int(a["value"])
 	return eq
 
-static func roll_equipment(c: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+static func roll_equipment(c: Dictionary, rng: RandomNumberGenerator, quality_bonus: int = 0) -> Dictionary:
 	var catalog := equipment_catalog()
 	var base: Dictionary = catalog[rng.randi_range(0, catalog.size() - 1)]
 	var total := 0.0
-	for q in _cfg().get("qualities", []): total += float(q.get("weight", 1))
+	for q in _cfg().get("qualities", []): total += float(q.get("weight", 1)) * (1.0 + float(quality_bonus) * 0.6 if str(q.get("name", "")) != "凡品" else 1.0)
 	var roll := rng.randf() * total
 	var quality := "凡品"
 	for q in _cfg().get("qualities", []):
-		roll -= float(q.get("weight", 1))
+		roll -= float(q.get("weight", 1)) * (1.0 + float(quality_bonus) * 0.6 if str(q.get("name", "")) != "凡品" else 1.0)
 		if roll <= 0.0:
 			quality = str(q["name"])
 			break
@@ -322,6 +322,7 @@ static func add_pet(c: Dictionary, pet_id: String) -> Dictionary:
 	var base := pet_by_id(pet_id)
 	if base.is_empty(): return {}
 	var inv := ensure_fields(c)
+	if inv["pets"].size() >= SectManager.pet_capacity(c): return {}
 	var pet := {"id": pet_id, "name": str(base["name"]), "level": 1, "exp": 0,
 		"attack": int(base["attack"]), "hp": int(base["hp"])}
 	inv["pets"].append(pet)
@@ -351,7 +352,7 @@ static func feed_pet(c: Dictionary, idx: int) -> Dictionary:
 		return {"ok": false, "reason": "靈草不足（需 %d）" % cost}
 	SectManager.add_resource(c, "靈草", -cost)
 	var pet: Dictionary = inv["pets"][idx]
-	pet["exp"] = int(pet["exp"]) + 40
+	pet["exp"] = int(pet["exp"]) + 40 + SectManager.building_level(c, "beast_garden") * 15
 	var leveled := false
 	while int(pet["exp"]) >= int(_cfg().get("pet_exp_per_level", 100)):
 		pet["exp"] = int(pet["exp"]) - int(_cfg().get("pet_exp_per_level", 100))

@@ -41,7 +41,7 @@ static func race_multiplier(c: Dictionary) -> float:
 	return float(arr[idx])
 
 static func efficiency(c: Dictionary) -> float:
-	return race_multiplier(c) * spirit_root_multiplier(c) * aptitude_multiplier(c) * RaceTraitManager.efficiency_multiplier(c) * ReincarnationManager.memory_efficiency_multiplier(c) * TribulationManager.quench_efficiency_multiplier(c)
+	return race_multiplier(c) * spirit_root_multiplier(c) * aptitude_multiplier(c) * RaceTraitManager.efficiency_multiplier(c) * ReincarnationManager.memory_efficiency_multiplier(c) * TribulationManager.quench_efficiency_multiplier(c) * SectManager.cultivation_multiplier(c)
 
 static func rate_per_second(c: Dictionary, meditating: bool = false) -> float:
 	if is_max_realm(c): return 0.0

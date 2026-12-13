@@ -37,7 +37,7 @@ static func travel(c: Dictionary, zone_id: String) -> Dictionary:
 static func _apply_rewards(c: Dictionary, ev: Dictionary, danger: int) -> Dictionary:
 	var res_gained := {}
 	for k in ev.get("resources", {}):
-		var amt := int(ev["resources"][k]) * danger
+		var amt := int(round(float(int(ev["resources"][k]) * danger) * SectManager.exploration_reward_multiplier(c)))
 		SectManager.add_resource(c, k, amt)
 		res_gained[k] = amt
 	var mat_gained := {}
@@ -45,7 +45,7 @@ static func _apply_rewards(c: Dictionary, ev: Dictionary, danger: int) -> Dictio
 		var amt := int(ev["materials"][k])
 		ReincarnationManager.grant_material(c, k, amt)
 		mat_gained[k] = amt
-	var cult := int(ev.get("cultivation", 0)) * danger
+	var cult := int(round(float(int(ev.get("cultivation", 0)) * danger) * SectManager.exploration_reward_multiplier(c)))
 	c["cultivation"] = float(c.get("cultivation", 0.0)) + float(cult)
 	return {"resources": res_gained, "materials": mat_gained, "cultivation": cult}
 

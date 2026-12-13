@@ -265,7 +265,7 @@ func _build_plaza() -> void:
 	# 固定建築槽位空地標記（建造依序落入，非隨機）
 	for slot in GameTables.load_tables().get("sect", {}).get("placement_slots", []):
 		var sp := Vector3(float(slot[0]), 0.16, float(slot[1]))
-		var pad := _add(self, _box(Vector3(5.2, 0.10, 4.2)), Color(0.88, 0.82, 0.62, 0.55), sp)
+		var pad := _add(self, _box(Vector3(8.4, 0.10, 6.8)), Color(0.88, 0.82, 0.62, 0.55), sp)
 		pad.name = "BuildSlotPad"
 		var pm := pad.material_override as StandardMaterial3D
 		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -772,7 +772,11 @@ func input_direction() -> Vector2:
 
 func _resolve_blockers() -> void:
 	var flat := Vector2(player.position.x, player.position.z)
-	for b in blockers:
+	var dyn: Array = blockers.duplicate()
+	for sb in SectManager.ensure_fields(character)["buildings"]:
+		var app := SectManager.level_appearance(int(sb["level"]))
+		dyn.append({"pos": Vector2(float(sb["x"]), float(sb["z"])), "radius": 2.1 * float(app.get("scale", 1.0)) * 1.6})
+	for b in dyn:
 		var bp: Vector2 = b["pos"]
 		var min_d: float = float(b["radius"]) + PLAYER_RADIUS
 		var d := flat - bp
@@ -1120,8 +1124,8 @@ func _spawn_sect_buildings() -> void:
 		node.rotation.y = float(b.get("rot", 0.0))
 		add_child(node)
 		var sc := float(app.get("scale", 1.0))
-		var w := 4.2 * sc
-		var story_h := 2.1 * sc
+		var w := 4.2 * sc * float(GameTables.load_tables().get("sect", {}).get("house_scale", 1.6))
+		var story_h := 2.1 * sc * float(GameTables.load_tables().get("sect", {}).get("house_scale", 1.6))
 		var stories := int(app.get("stories", 1))
 		var wall := Color.html(str(app.get("wall", "#f2ead8")))
 		var roof_c := Color.html(str(app.get("roof", "#1e7a5a")))
@@ -1327,10 +1331,10 @@ func _build_sect_overlay(layer: CanvasLayer) -> void:
 		label.add_theme_font_size_override("font_size", 27)
 		label.add_theme_color_override("font_color", Color(0.97, 0.95, 0.90))
 		row.add_child(label)
-		for action in [["建造", "build"], ["升級", "upgrade"], ["旋轉", "rotate"], ["拆除", "demolish"]]:
+		for action in [["建造", "build"], ["升級", "upgrade"], ["功能", "function"], ["拆除", "demolish"]]:
 			var btn := Button.new()
 			btn.text = action[0]
-			btn.custom_minimum_size = Vector2(128, 84)
+			btn.custom_minimum_size = Vector2(118, 84)
 			btn.add_theme_font_size_override("font_size", 26)
 			btn.pressed.connect(_sect_action.bind(action[1], type_id))
 			row.add_child(btn)
@@ -1340,19 +1344,26 @@ func _build_sect_overlay(layer: CanvasLayer) -> void:
 func _refresh_sect_overlay() -> void:
 	if _sect_overlay == null: return
 	var info := _sect_overlay.find_child("SectInfo", true, false) as Label
-	if info: info.text = SectManager.resources_text(character) + "\n建築槽位為固定位置（廣場金色空地），建造依序落入空槽，非隨機\n建築自動生產資源（依遊戲時間）"
+	if info:
+		var ss := SectManager.ensure_fields(character)
+		info.text = "宗門 Lv.%d・%s（大殿 Lv.%d）・弟子 %d/%d\n%s（上限 %d）\n固定槽位建造・同類限蓋・升級大殿解鎖更多建築" % [SectManager.sect_level(character), SectManager.sect_level_name(character), SectManager.hall_level(character), ss["disciples"].size(), SectManager.disciple_cap(character), SectManager.resources_text(character), SectManager.resource_cap(character)]
 	for cfg in SectManager.catalog():
 		var type_id := str(cfg["id"])
 		var label := _sect_overlay.find_child("SectLabel_" + type_id, true, false) as Label
 		if label:
 			var latest := SectManager.latest_of(character, type_id)
-			label.text = "%s ×%d%s\n建造 %d 靈石・產%s" % [cfg["name"], SectManager.count_of(character, type_id),
+			var locked := SectManager.sect_level(character) < int(cfg.get("unlock_hall_level", 1))
+			label.text = "%s %d/%d%s%s\n%s" % [cfg["name"], SectManager.count_of(character, type_id), SectManager.max_count(character, type_id),
 				" Lv.%d" % int(latest["level"]) if not latest.is_empty() else "",
-				int(SectManager.cost_for(type_id, 1).get("靈石", 0)), cfg.get("production_resource", "")]
+				"（大殿Lv.%d解鎖）" % int(cfg.get("unlock_hall_level", 1)) if locked else "",
+				cfg.get("function", "")]
 
 func _sect_action(action: String, type_id: String) -> void:
 	var r := {}
-	if action == "build":
+	if action == "function":
+		r = SectManager.use_function(character, type_id)
+		if r.get("ok", false): _show_toast(str(r.get("message", "完成")))
+	elif action == "build":
 		r = SectManager.build(character, type_id)
 		if r.get("ok", false): _show_toast("建造%s完成" % r["building"]["name"])
 	else:
@@ -1502,7 +1513,8 @@ func _process(delta: float) -> void:
 		player.build(character)
 		_show_toast("心魔反噬！修為損失 %d，修煉暫時下降" % int(race_event.get("cultivation_loss", 0)))
 	CultivationManager.gain(character, delta, meditating)
-	SectManager.tick_production(character, delta / 60.0)  # 現實1分鐘=遊戲1小時
+	var sect_tick := SectManager.tick_production(character, delta / 60.0)  # 現實1分鐘=遊戲1小時
+	if sect_tick.has("event"): _show_toast(str(sect_tick["event"]))
 	var adv := GameTimeManager.advance_real_seconds(character, delta)
 	if bool(adv.get("died", false)):
 		_show_death()
@@ -1534,7 +1546,11 @@ func camera_avoid_position(desired: Vector3) -> Vector3:
 	var origin := player.position + Vector3(0, 1.6, 0)
 	var full := desired - origin
 	var best_t := 1.0
-	for b in blockers:
+	var dyn: Array = blockers.duplicate()
+	for sb in SectManager.ensure_fields(character)["buildings"]:
+		var app := SectManager.level_appearance(int(sb["level"]))
+		dyn.append({"pos": Vector2(float(sb["x"]), float(sb["z"])), "radius": 2.1 * float(app.get("scale", 1.0)) * 1.6})
+	for b in dyn:
 		var bp: Vector2 = b["pos"]
 		var radius := float(b["radius"]) + 0.8
 		var height := float(b.get("height", 3.0)) + 0.6
