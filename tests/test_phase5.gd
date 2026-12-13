@@ -40,7 +40,7 @@ func _init() -> void:
 	check(_count_named(ch, "BloodlineTailL") == 1 and _count_named(ch, "BloodlineTailR") == 1, "血脈多尾外觀")
 	var labels := ch.find_children("NameLabel", "Label3D", true, false)
 	var label := labels[0] as Label3D if labels.size() > 0 else null
-	check(label != null and label.font_size >= 96 and label.outline_size >= 18, "名牌放大描邊")
+	check(label != null and label.font_size >= 64 and label.outline_size >= 10, "名牌描邊適中不遮擋")
 	ch.queue_free()
 	# 魔族魔化/冷卻/反噬
 	var demon := CharacterData.generate(rng, "demon", "邪派")

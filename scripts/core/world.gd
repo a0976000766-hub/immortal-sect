@@ -68,6 +68,16 @@ var _pet_node: Node3D
 var _player_combat_home := Vector3.ZERO
 var _enemy_combat_home := Vector3.ZERO
 var _pet_combat_home := Vector3.ZERO
+var _hud_controls: Array = []
+var _open_panels := 0
+func _register_hud(c: Control) -> void:
+	_hud_controls.append(c)
+func _panel_visibility_changed(panel: PanelContainer) -> void:
+	_open_panels = 0
+	for p in [_sect_overlay,_explore_overlay,_combat_overlay,_inventory_overlay]:
+		if p != null and p.visible: _open_panels += 1
+	for c in _hud_controls:
+		if is_instance_valid(c): (c as Control).visible = _open_panels == 0
 
 static func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -366,6 +376,10 @@ func _build_scenery() -> void:
 
 func _hud_panel_style(alpha := 0.72) -> StyleBoxFlat:
 	var st := StyleBoxFlat.new()
+	st.content_margin_left = 36
+	st.content_margin_right = 36
+	st.content_margin_top = 28
+	st.content_margin_bottom = 28
 	st.bg_color = Color(0.04, 0.10, 0.16, alpha)
 	st.border_color = Color(0.85, 0.68, 0.35, 0.9)
 	st.set_border_width_all(2)
@@ -393,6 +407,7 @@ func _build_hud() -> void:
 	panel.position = Vector2(20, 20)
 	panel.custom_minimum_size = Vector2(620, 0)
 	layer.add_child(panel)
+	_register_hud(panel)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 6)
 	panel.add_child(vbox)
@@ -449,6 +464,7 @@ func _build_hud() -> void:
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layer.add_child(_toast)
+	_register_hud(_toast)
 	_meditate_btn = Button.new()
 	_meditate_btn.text = "打坐修煉"
 	_meditate_btn.custom_minimum_size = Vector2(260, 92)
@@ -457,6 +473,7 @@ func _build_hud() -> void:
 	_meditate_btn.position = Vector2(-288, -228)
 	_meditate_btn.pressed.connect(_toggle_meditate)
 	layer.add_child(_meditate_btn)
+	_register_hud(_meditate_btn)
 	_break_btn = Button.new()
 	_break_btn.text = "突破境界"
 	_break_btn.custom_minimum_size = Vector2(260, 92)
@@ -465,6 +482,7 @@ func _build_hud() -> void:
 	_break_btn.position = Vector2(-288, -120)
 	_break_btn.pressed.connect(_try_breakthrough)
 	layer.add_child(_break_btn)
+	_register_hud(_break_btn)
 	_demonize_btn = Button.new()
 	_demonize_btn.text = "魔化"
 	_demonize_btn.custom_minimum_size = Vector2(260, 92)
@@ -474,6 +492,7 @@ func _build_hud() -> void:
 	_demonize_btn.visible = character.get("race", "") == "demon"
 	_demonize_btn.pressed.connect(_activate_demonization)
 	layer.add_child(_demonize_btn)
+	_register_hud(_demonize_btn)
 	var hint := Label.new()
 	hint.text = "搖桿移動・右半螢幕拖曳旋轉視角・雙指縮放"
 	hint.add_theme_font_size_override("font_size", 24)
@@ -481,6 +500,7 @@ func _build_hud() -> void:
 	hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	hint.position = Vector2(-260, -52)
 	layer.add_child(hint)
+	_register_hud(hint)
 	var back := Button.new()
 	back.text = "返回主選單"
 	back.custom_minimum_size = Vector2(220, 64)
@@ -491,6 +511,7 @@ func _build_hud() -> void:
 		_save_now()
 		get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	layer.add_child(back)
+	_register_hud(back)
 	var sect_btn := Button.new()
 	sect_btn.name = "SectEntryButton"
 	sect_btn.text = "宗門建設"
@@ -505,6 +526,7 @@ func _build_hud() -> void:
 			_refresh_sect_overlay()
 			_sect_overlay.visible = true)
 	layer.add_child(sect_btn)
+	_register_hud(sect_btn)
 	var explore_btn := Button.new()
 	explore_btn.name = "ExploreEntryButton"
 	explore_btn.text = "外出探索"
@@ -519,6 +541,7 @@ func _build_hud() -> void:
 			_refresh_explore_overlay()
 			_explore_overlay.visible = true)
 	layer.add_child(explore_btn)
+	_register_hud(explore_btn)
 	var combat_btn := Button.new()
 	combat_btn.name = "CombatEntryButton"
 	combat_btn.text = "挑戰妖獸"
@@ -535,6 +558,7 @@ func _build_hud() -> void:
 		else:
 			_start_combat(str(ExplorationManager.ensure_fields(character).get("zone", "wild"))))
 	layer.add_child(combat_btn)
+	_register_hud(combat_btn)
 	var inv_btn := Button.new()
 	inv_btn.name = "InventoryEntryButton"
 	inv_btn.text = "背包裝備"
@@ -549,8 +573,10 @@ func _build_hud() -> void:
 			_refresh_inventory_overlay()
 			_inventory_overlay.visible = true)
 	layer.add_child(inv_btn)
+	_register_hud(inv_btn)
 	joystick = SectJoystick.new()
 	layer.add_child(joystick)
+	_register_hud(joystick)
 	_build_death_overlay(layer)
 	_build_trib_overlay(layer)
 	_build_trib_announcement(layer)
@@ -638,7 +664,7 @@ func _build_death_overlay(layer: CanvasLayer) -> void:
 	btn.text = "返回主選單"
 	btn.custom_minimum_size = Vector2(360, 72)
 	btn.add_theme_font_size_override("font_size", 30)
-	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.pressed.connect(func() -> void:
 		_save_now()
 		get_tree().change_scene_to_file("res://scenes/main.tscn"))
@@ -1239,7 +1265,9 @@ func _panel_overlay(layer: CanvasLayer, title_text: String) -> VBoxContainer:
 	dim.gui_input.connect(func(event: InputEvent) -> void:
 		if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
 			panel.visible = false)
-	panel.visibility_changed.connect(func() -> void: dim.visible = panel.visible)
+	panel.visibility_changed.connect(func() -> void:
+		dim.visible = panel.visible
+		_panel_visibility_changed(panel))
 	var root_box := VBoxContainer.new()
 	root_box.add_theme_constant_override("separation", 12)
 	panel.add_child(root_box)
@@ -1267,10 +1295,13 @@ func _panel_overlay(layer: CanvasLayer, title_text: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.name = "PanelScroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root_box.add_child(scroll)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 12)
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(vbox)
 	vbox.set_meta("panel", panel)
 	return vbox
@@ -1287,21 +1318,27 @@ func _build_sect_overlay(layer: CanvasLayer) -> void:
 	for cfg in SectManager.catalog():
 		var type_id := str(cfg["id"])
 		var row := HBoxContainer.new()
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		row.add_theme_constant_override("separation", 8)
 		vbox.add_child(row)
 		var label := Label.new()
 		label.name = "SectLabel_" + type_id
-		label.custom_minimum_size = Vector2(330, 0)
+		label.custom_minimum_size = Vector2(300, 84)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override("font_size", 27)
 		label.add_theme_color_override("font_color", Color(0.97, 0.95, 0.90))
 		row.add_child(label)
 		for action in [["建造", "build"], ["升級", "upgrade"], ["旋轉", "rotate"], ["拆除", "demolish"]]:
 			var btn := Button.new()
 			btn.text = action[0]
-			btn.custom_minimum_size = Vector2(118, 60)
+			btn.custom_minimum_size = Vector2(128, 84)
 			btn.add_theme_font_size_override("font_size", 26)
 			btn.pressed.connect(_sect_action.bind(action[1], type_id))
 			row.add_child(btn)
+
+	_refresh_sect_overlay()
 
 func _refresh_sect_overlay() -> void:
 	if _sect_overlay == null: return
@@ -1353,17 +1390,17 @@ func _build_explore_overlay(layer: CanvasLayer) -> void:
 		var btn := Button.new()
 		btn.name = "Zone_" + str(z["id"])
 		btn.text = "前往" + str(z["name"])
-		btn.custom_minimum_size = Vector2(560, 72)
+		btn.custom_minimum_size = Vector2(0, 96)
 		btn.add_theme_font_size_override("font_size", 30)
-		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(_travel_zone.bind(str(z["id"])))
 		vbox.add_child(btn)
 	var go := Button.new()
 	go.name = "ExploreBtn"
 	go.text = "開始探索"
-	go.custom_minimum_size = Vector2(560, 84)
+	go.custom_minimum_size = Vector2(0, 110)
 	go.add_theme_font_size_override("font_size", 34)
-	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.pressed.connect(_do_explore)
 	vbox.add_child(go)
 	var result := Label.new()
@@ -1373,6 +1410,8 @@ func _build_explore_overlay(layer: CanvasLayer) -> void:
 	result.add_theme_font_size_override("font_size", 30)
 	result.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50))
 	vbox.add_child(result)
+
+	_refresh_explore_overlay()
 
 func _refresh_explore_overlay() -> void:
 	if _explore_overlay == null: return
@@ -1550,6 +1589,14 @@ func _build_combat_overlay(layer: CanvasLayer) -> void:
 	info.add_theme_font_size_override("font_size", 32)
 	info.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
 	vbox.add_child(info)
+	var settle_panel := PanelContainer.new()
+	settle_panel.name = "CombatSettlementPanel"
+	settle_panel.add_theme_stylebox_override("panel", _hud_panel_style(0.95))
+	settle_panel.visible = false
+	vbox.add_child(settle_panel)
+	var settle_box := VBoxContainer.new()
+	settle_box.add_theme_constant_override("separation", 18)
+	settle_panel.add_child(settle_box)
 	var result := Label.new()
 	result.name = "CombatResult"
 	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1557,13 +1604,13 @@ func _build_combat_overlay(layer: CanvasLayer) -> void:
 	result.add_theme_font_size_override("font_size", 40)
 	result.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 	result.visible = false
-	vbox.add_child(result)
+	settle_box.add_child(result)
 	var settle_row := HBoxContainer.new()
 	settle_row.name = "CombatSettlementRow"
 	settle_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	settle_row.add_theme_constant_override("separation", 24)
 	settle_row.visible = false
-	vbox.add_child(settle_row)
+	settle_box.add_child(settle_row)
 	var rematch_btn := Button.new()
 	rematch_btn.name = "CombatRematchButton"
 	rematch_btn.text = "再戰一場"
@@ -1582,34 +1629,34 @@ func _build_combat_overlay(layer: CanvasLayer) -> void:
 		var sid := str(skill["id"])
 		var btn := Button.new()
 		btn.name = "Skill_" + sid
-		btn.custom_minimum_size = Vector2(700, 76)
+		btn.custom_minimum_size = Vector2(0, 76)
 		btn.add_theme_font_size_override("font_size", 32)
-		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(_combat_skill.bind(sid))
 		vbox.add_child(btn)
 	for item in InventoryManager.item_catalog():
 		var iid := str(item["id"])
 		var btn := Button.new()
 		btn.name = "Item_" + iid
-		btn.custom_minimum_size = Vector2(700, 68)
+		btn.custom_minimum_size = Vector2(0, 68)
 		btn.add_theme_font_size_override("font_size", 30)
-		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(_combat_item.bind(iid))
 		vbox.add_child(btn)
 	var capture_btn := Button.new()
 	capture_btn.name = "CaptureBtn"
 	capture_btn.text = "捕捉靈獸"
-	capture_btn.custom_minimum_size = Vector2(700, 76)
+	capture_btn.custom_minimum_size = Vector2(0, 76)
 	capture_btn.add_theme_font_size_override("font_size", 32)
-	capture_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	capture_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	capture_btn.pressed.connect(_combat_capture)
 	vbox.add_child(capture_btn)
 	var flee_btn := Button.new()
 	flee_btn.name = "FleeButton"
 	flee_btn.text = "逃離戰鬥"
-	flee_btn.custom_minimum_size = Vector2(700, 72)
+	flee_btn.custom_minimum_size = Vector2(0, 72)
 	flee_btn.add_theme_font_size_override("font_size", 32)
-	flee_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	flee_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	flee_btn.pressed.connect(_combat_flee)
 	vbox.add_child(flee_btn)
 
@@ -1650,7 +1697,7 @@ func _spawn_enemy_visual() -> void:
 	add_child(_enemy_node)
 	var boss := bool(_battle.get("monster", {}).get("boss", false))
 	var body_c := Color(0.75, 0.25, 0.30) if boss else Color(0.45, 0.55, 0.35)
-	var sc := 1.7 if boss else 1.15
+	var sc := 2.6 if boss else 1.9
 	_add(_enemy_node, _sphere(0.62 * sc), body_c, Vector3(0, 0.75 * sc, 0))
 	_add(_enemy_node, _sphere(0.40 * sc), body_c.lightened(0.18), Vector3(0, 1.45 * sc, 0))
 	for sx in [-1.0, 1.0]:
@@ -1659,8 +1706,9 @@ func _spawn_enemy_visual() -> void:
 		_add(_enemy_node, _sphere(0.09), Color(1, 0.25, 0.2), Vector3(sx * 0.16 * sc, 1.52 * sc, -0.36 * sc))
 	var name_label := Label3D.new()
 	name_label.text = str(_battle.get("monster", {}).get("name", "妖獸"))
-	name_label.font_size = 72
-	name_label.pixel_size = 0.005
+	name_label.name = "EnemyNameLabel"
+	name_label.font_size = 96
+	name_label.pixel_size = 0.0075
 	name_label.modulate = Color(1, 0.55, 0.45)
 	name_label.outline_size = 18
 	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -1704,8 +1752,14 @@ func _refresh_combat_overlay() -> void:
 		result.text = _combat_result_text if _combat_result_text != "" else ("戰鬥勝利！" if _battle.get("victory", false) else "戰鬥結束")
 	var settle_row := _combat_overlay.find_child("CombatSettlementRow", true, false) as HBoxContainer
 	if settle_row: settle_row.visible = finished and _combat_settlement_ready
+	var settle_panel := _combat_overlay.find_child("CombatSettlementPanel", true, false) as PanelContainer
+	if settle_panel: settle_panel.visible = finished and _combat_settlement_ready
+	var info2 := _combat_overlay.find_child("CombatInfo", true, false) as Label
+	if info2: info2.visible = not (finished and _combat_settlement_ready)
 	var flee := _combat_overlay.find_child("FleeButton", true, false) as Button
-	if flee: flee.disabled = finished or combat_animating
+	if flee:
+		flee.disabled = finished or combat_animating
+		flee.visible = not (finished and _combat_settlement_ready)
 	var header_close := _combat_overlay.find_child("PanelCloseButton", true, false) as Button
 	if header_close: header_close.disabled = false
 	for skill in CombatManager.skills():
@@ -1716,15 +1770,18 @@ func _refresh_combat_overlay() -> void:
 			btn.text = "%s（靈力%d%s）%s" % [skill["name"], int(skill.get("mp_cost", 0)),
 				"・冷卻%d" % cd if cd > 0 else "", "・未習得" if locked else ""]
 			btn.disabled = combat_animating or _battle.get("finished", false) or cd > 0 or locked or int(_battle["player_mp"]) < int(skill.get("mp_cost", 0))
+			btn.visible = not (finished and _combat_settlement_ready)
 	for item in InventoryManager.item_catalog():
 		var btn := _combat_overlay.find_child("Item_" + str(item["id"]), true, false) as Button
 		if btn:
 			btn.text = "%s ×%d（%s）" % [item["name"], InventoryManager.item_count(character, str(item["id"])), item.get("desc", "")]
 			btn.disabled = combat_animating or _battle.get("finished", false) or InventoryManager.item_count(character, str(item["id"])) <= 0
+			btn.visible = not (finished and _combat_settlement_ready)
 	var cap := _combat_overlay.find_child("CaptureBtn", true, false) as Button
 	if cap:
 		cap.text = "捕捉靈獸（成功率 %d%%）" % int(round(CombatManager.capture_chance(character, _battle) * 100.0))
 		cap.disabled = combat_animating or _battle.get("finished", false)
+		cap.visible = not (finished and _combat_settlement_ready)
 
 func _combat_events(r: Dictionary) -> void:
 	if not r.get("ok", false):
@@ -2250,7 +2307,7 @@ func _refresh_inventory_overlay() -> void:
 			btn.text = "穿戴 " + InventoryManager.equipment_text(eq)
 			btn.custom_minimum_size = Vector2(760, 68)
 			btn.add_theme_font_size_override("font_size", 28)
-			btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			btn.pressed.connect(_equip_from_bag.bind(int(eq.get("uid", -1))))
 			bag_box.add_child(btn)
 	var cap_label := _inventory_overlay.find_child("CapacityLabel", true, false) as Label
@@ -2331,7 +2388,7 @@ func _refresh_inventory_overlay() -> void:
 			cost["material"], int(cost["material_count"]), "・已達上限" if cost["maxed"] else ""]
 		up_btn.custom_minimum_size = Vector2(760, 64)
 		up_btn.add_theme_font_size_override("font_size", 28)
-		up_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		up_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		up_btn.disabled = bool(cost["maxed"])
 		up_btn.pressed.connect(_upgrade_backpack)
 		bp_box.add_child(up_btn)
@@ -2339,7 +2396,7 @@ func _refresh_inventory_overlay() -> void:
 		sort_btn.text = "整理背包（品質排序）"
 		sort_btn.custom_minimum_size = Vector2(760, 64)
 		sort_btn.add_theme_font_size_override("font_size", 28)
-		sort_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		sort_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sort_btn.pressed.connect(_sort_bag)
 		bp_box.add_child(sort_btn)
 	var pet_box := _inventory_overlay.find_child("PetBox", true, false) as VBoxContainer

@@ -297,10 +297,10 @@ func build(c: Dictionary) -> void:
 	var label := Label3D.new()
 	label.name = "NameLabel"
 	label.text = "%s・%s" % [c.get("name", "無名"), c.get("realm", "凡人")]
-	label.font_size = 96
-	label.pixel_size = 0.0052
+	label.font_size = 72
+	label.pixel_size = 0.0036
 	label.modulate = Color(1, 0.95, 0.80)
-	label.outline_size = 18
+	label.outline_size = 12
 	label.outline_modulate = Color(0.10, 0.12, 0.20)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position = Vector3(0, 2.08, 0)

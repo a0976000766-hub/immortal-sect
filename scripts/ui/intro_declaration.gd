@@ -267,10 +267,11 @@ func _build_panel() -> void:
 		sentence.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sentence.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		sentence.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sentence.custom_minimum_size = Vector2(800, 150)
-		sentence.pivot_offset = Vector2(400, 75)
+		sentence.custom_minimum_size = Vector2(800, 236)
+		sentence.pivot_offset = Vector2(400, 118)
+		sentence.clip_text = true
 		sentence.modulate = Color(1, 1, 1, 0.14)
-		sentence.add_theme_font_size_override("font_size", 52)
+		sentence.add_theme_font_size_override("font_size", 50)
 		sentence.add_theme_color_override("font_color", Color(0.97, 0.93, 0.82))
 		sentence.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 		sentence.add_theme_constant_override("shadow_offset_x", 3)
@@ -351,10 +352,10 @@ func _update_sentence_labels() -> void:
 			# 淡入 + 緩慢放大，句中呼吸感
 			label.modulate.a = lerpf(0.35, 1.0, progress)
 			var breathe := 1.0 + sin(_elapsed * 2.4) * 0.008
-			label.scale = Vector2.ONE * lerpf(0.97, 1.045, progress) * breathe
+			label.scale = Vector2.ONE * lerpf(0.97, 1.0, progress) * breathe
 		else:
 			label.modulate.a = 1.0
-			label.scale = Vector2.ONE * 1.02
+			label.scale = Vector2.ONE
 		var sweep := label.find_child("GoldSweep", true, false) as ColorRect
 		if sweep:
 			sweep.position.x = lerpf(-120.0, 820.0, progress)
